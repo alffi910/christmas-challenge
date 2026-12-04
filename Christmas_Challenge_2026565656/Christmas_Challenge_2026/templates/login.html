@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Login — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container auth-stage">
+  <div class="auth-card glass-card gold-border">
+    <span class="eyebrow">WELCOME BACK, CHALLENGER</span>
+    <h1>Sign In to Battle</h1>
+    <p class="auth-lead">Resume your progress across all {{ official_goal_count }} official Christmas challenges and defend your rank.</p>
+
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+      <div class="field-group">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ form_username or '' }}" placeholder="Enter your username" required autocomplete="username">
+      </div>
+
+      <div class="field-group">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+      </div>
+
+      <label class="remember-row" for="remember_me">
+        <input id="remember_me" name="remember_me" type="checkbox" value="1" {% if remember_checked is not defined or remember_checked %}checked{% endif %}>
+        <span>Remember Me for 30 days (keep me signed in)</span>
+      </label>
+
+      <button type="submit" class="btn btn-gold btn-block btn-glow">Enter the Arena →</button>
+    </form>
+
+    <p class="auth-switch">New to the competition? <a href="{{ url_for('register') }}">Join the Challenge</a></p>
+  </div>
+</section>
+{% endblock %}

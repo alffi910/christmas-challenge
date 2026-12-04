@@ -1,0 +1,95 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Game Attempts — Secret Admin Panel{% endblock %}
+{% block page_heading %}Game Attempts &amp; Suspicious Activity Review{% endblock %}
+
+{% block content %}
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>Tracked Game Attempts ({{ attempts|length }})</h2>
+    <a href="{{ url_for('admin.export_attempts_csv') }}" class="adm-btn adm-btn-emerald adm-btn-sm">⬇ Export Attempts CSV</a>
+  </div>
+
+  <form method="get" class="adm-filter-bar">
+    <select name="game_id" class="adm-select">
+      <option value="all">All {{ games|length }} Games</option>
+      {% for g in games %}
+        <option value="{{ g.id }}" {% if game_filter == g.id|string %}selected{% endif %}>#{{ g.order_index }} {{ g.title }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="adm-select">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+      <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+      <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+    </select>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:0.86rem;">
+      <input type="checkbox" name="suspicious" value="1" {% if suspicious_only %}checked{% endif %}>
+      Suspicious Only
+    </label>
+    <button type="submit" class="adm-btn adm-btn-gold">Filter</button>
+    <a href="{{ url_for('admin.attempts') }}" class="adm-btn adm-btn-outline">Reset</a>
+  </form>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Player</th>
+          <th>Game</th>
+          <th>Attempt #</th>
+          <th>Started (IST)</th>
+          <th>Completed (IST)</th>
+          <th>Score / Max</th>
+          <th>Telemetry / Accuracy</th>
+          <th>Time</th>
+          <th>Status</th>
+          <th>Review Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in attempts %}
+          <tr>
+            <td>#{{ a.id }}</td>
+            <td>
+              <a href="{{ url_for('admin.player_detail', user_id=a.user_id) }}" style="color:#063B2D;font-weight:700;">
+                @{{ a.username }}
+              </a>
+            </td>
+            <td>#{{ a.order_index }} {{ a.game_title }}</td>
+            <td>#{{ a.attempt_number }}</td>
+            <td><small>{{ a.started_at|ist }}</small></td>
+            <td><small>{{ a.completed_at|ist }}</small></td>
+            <td><strong>{{ a.score_obtained }}</strong> / {{ a.max_score }} <small>(+{{ a.speed_bonus }})</small></td>
+            <td>
+              {% if a.distance_travelled or a.gifts_collected %}
+                {{ a.distance_travelled }}m • {{ a.gifts_collected }} gifts
+              {% else %}
+                {{ a.correct_answers }} ✓ / {{ a.wrong_answers }} ✕
+              {% endif %}
+            </td>
+            <td>{{ a.time_spent_seconds }}s</td>
+            <td>
+              <span class="badge-pill {{ 'badge-active' if a.status == 'completed' else 'badge-gold' }}">{{ a.status }}</span>
+              {% if a.is_suspicious %}
+                <span class="badge-pill badge-blocked" title="{{ a.review_note }}">⚠ Suspicious</span>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap;">
+              <form method="post" action="{{ url_for('admin.review_attempt', attempt_id=a.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+                <input type="hidden" name="action" value="{{ 'clear' if a.is_suspicious else 'flag' }}">
+                <input type="hidden" name="reason" value="{{ 'Verified legitimate by admin' if a.is_suspicious else 'Flagged for suspicious review' }}">
+                <button type="submit" class="adm-btn {{ 'adm-btn-emerald' if a.is_suspicious else 'adm-btn-outline' }} adm-btn-sm">
+                  {{ 'Approve' if a.is_suspicious else 'Flag' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11" style="text-align:center;color:#546A62;">No attempts match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

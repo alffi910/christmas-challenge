@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin Command Center — Christmas Challenge 2026{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="admin-body" data-closes-at="{{ competition.closes_at }}">
+  <div class="admin-shell">
+    <!-- SIDEBAR NAVIGATION (12 Required Items) -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="adm-brand">
+        <div class="adm-brand-badge">🎄</div>
+        <div>
+          <strong>Christmas 2026</strong>
+          <small>SECRET ADMIN PANEL</small>
+        </div>
+      </div>
+
+      <nav class="adm-nav" aria-label="Admin navigation">
+        <a href="{{ url_for('admin.overview') }}" class="adm-nav-link {% if request.endpoint == 'admin.overview' %}active{% endif %}">
+          <span>1. Overview</span>
+        </a>
+        <a href="{{ url_for('admin.players') }}" class="adm-nav-link {% if request.endpoint in ('admin.players', 'admin.player_detail') %}active{% endif %}">
+          <span>2. Players</span>
+        </a>
+        <a href="{{ url_for('admin.leaderboard') }}" class="adm-nav-link {% if request.endpoint == 'admin.leaderboard' %}active{% endif %}">
+          <span>3. Leaderboard</span>
+        </a>
+        <a href="{{ url_for('admin.analytics') }}" class="adm-nav-link {% if request.endpoint == 'admin.analytics' %}active{% endif %}">
+          <span>4. Game Analytics</span>
+        </a>
+        <a href="{{ url_for('admin.attempts') }}" class="adm-nav-link {% if request.endpoint == 'admin.attempts' %}active{% endif %}">
+          <span>5. Game Attempts</span>
+          {% if suspicious_count %}<span class="adm-nav-badge">{{ suspicious_count }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('admin.activity') }}" class="adm-nav-link {% if request.endpoint == 'admin.activity' %}active{% endif %}">
+          <span>6. Activity Monitor</span>
+        </a>
+        <a href="{{ url_for('admin.manage_games') }}" class="adm-nav-link {% if request.endpoint == 'admin.manage_games' %}active{% endif %}">
+          <span>7. Manage Games</span>
+        </a>
+        <a href="{{ url_for('admin.daily_releases') }}" class="adm-nav-link {% if request.endpoint == 'admin.daily_releases' %}active{% endif %}">
+          <span>8. Daily Game Releases</span>
+        </a>
+        <a href="{{ url_for('admin.invitations') }}" class="adm-nav-link {% if request.endpoint == 'admin.invitations' %}active{% endif %}">
+          <span>9. Invitation Codes</span>
+        </a>
+        <a href="{{ url_for('admin.winner') }}" class="adm-nav-link {% if request.endpoint == 'admin.winner' %}active{% endif %}">
+          <span>10. Winner Announcement</span>
+        </a>
+        <a href="{{ url_for('admin.exports') }}" class="adm-nav-link {% if request.endpoint == 'admin.exports' %}active{% endif %}">
+          <span>11. Export Reports</span>
+        </a>
+        <a href="{{ url_for('admin.settings') }}" class="adm-nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+          <span>12. Settings</span>
+        </a>
+      </nav>
+
+      <form method="post" action="{{ url_for('admin.logout') }}" class="adm-logout-form">
+        <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <button type="submit" class="adm-logout-btn">13. Logout ({{ current_admin.username }})</button>
+      </form>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="adm-topbar-left">
+          <button type="button" class="adm-menu-btn" id="adm-menu-toggle" aria-label="Toggle sidebar">☰</button>
+          <h1 class="adm-page-title">{% block page_heading %}Admin Overview{% endblock %}</h1>
+        </div>
+        <div class="adm-topbar-right">
+          <span class="adm-countdown-chip">⏳ Closes: <strong id="adm-live-countdown">--</strong></span>
+          <a href="{{ url_for('home') }}" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">View Public Site ↗</a>
+        </div>
+      </header>
+
+      <main class="adm-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="adm-flash {{ cat }}" role="alert">
+                <span>{{ msg }}</span>
+                <button type="button" onclick="this.parentElement.remove()" style="background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer;">&times;</button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/admin_charts.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Export Reports — Secret Admin Panel{% endblock %}
+{% block page_heading %}Export CSV Reports{% endblock %}
+
+{% block content %}
+<div class="stat-cards-grid">
+  <div class="paper-card">
+    <h2>Players Directory CSV</h2>
+    <p style="color:#546A62;">Includes ID, username, display name, registration IST timestamp, total score/{{ official_max_xp }}, rank, attempts, and status for <strong>{{ counts.players }}</strong> players.</p>
+    <a href="{{ url_for('admin.export_players_csv') }}" class="adm-btn adm-btn-emerald">⬇ Download Players CSV</a>
+  </div>
+  <div class="paper-card">
+    <h2>Live Leaderboard CSV</h2>
+    <p style="color:#546A62;">Official ranked standings with completion time tie-breakers and status for <strong>{{ counts.leaderboard }}</strong> ranked players.</p>
+    <a href="{{ url_for('admin.export_leaderboard_csv') }}" class="adm-btn adm-btn-gold">⬇ Download Leaderboard CSV</a>
+  </div>
+  <div class="paper-card">
+    <h2>All Game Attempts CSV</h2>
+    <p style="color:#546A62;">Full attempt-level audit log with start/end IST timestamps, accuracy, speed bonus, and suspicious flags for <strong>{{ counts.attempts }}</strong> attempts.</p>
+    <a href="{{ url_for('admin.export_attempts_csv') }}" class="adm-btn adm-btn-emerald">⬇ Download Attempts CSV</a>
+  </div>
+</div>
+{% endblock %}

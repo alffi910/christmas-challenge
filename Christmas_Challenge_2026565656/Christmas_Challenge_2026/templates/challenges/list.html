@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_icons.html" import challenge_icon %}
+{% block title %}Gaming Festival Hub — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="page-banner container">
+  <div class="banner-inner glass-card gold-border">
+    <div>
+      <span class="eyebrow">QUIZ + ARCADE + MALAYALAM CINEMA</span>
+      <h1>Christmas Gaming Festival</h1>
+      <p><strong>{{ official_goal_count }} Official Challenges</strong> ({{ '{:,}'.format(official_max_xp) }} max leaderboard points) plus <strong>Festival Bonus Games</strong> across 3 zones!</p>
+    </div>
+    <div class="filter-pills" role="tablist" aria-label="Filter challenges">
+      <button type="button" class="filter-pill active" data-filter="all">All Games ({{ challenges|length }})</button>
+      <button type="button" class="filter-pill" data-filter="quiz">🧠 Quiz Arena</button>
+      <button type="button" class="filter-pill" data-filter="arcade">🕹️ Arcade Zone</button>
+      <button type="button" class="filter-pill" data-filter="cinema">🎬 Malayalam Cinema</button>
+    </div>
+  </div>
+</section>
+
+<section class="section container">
+  {% if challenges %}
+  <div class="challenge-grid" id="filterable-grid">
+    {% for ch in challenges %}
+      <article class="challenge-card {% if ch.arena_zone == 'arcade' %}arcade-card-glow{% endif %}" data-group="{{ ch.arena_zone }}" style="--card-grad: {{ ch.gradient }}; --card-accent: {{ ch.accent }};">
+        <div class="ch-card-glow"></div>
+        <div class="ch-card-top">
+          <span class="ch-number">DAY {{ '%02d' % ch.day_number }} • {{ 'OFFICIAL 100 XP' if ch.is_official else 'BONUS GAME' }}</span>
+          <span class="ch-cat">{{ ch.category }}</span>
+        </div>
+
+        <div class="ch-icon-stage">
+          {{ challenge_icon(ch.icon) }}
+        </div>
+
+        <h3 class="ch-title">{{ ch.title }}</h3>
+        <p class="ch-desc">{{ ch.short_desc }}</p>
+
+        <div class="ch-meta">
+          <div class="ch-points">
+            <span class="meta-label">MAX REWARD</span>
+            <strong>{{ ch.max_points }} XP</strong>
+          </div>
+          <div class="ch-status">
+            {% if ch.attempt %}
+              <span class="status-pill done">✓ {{ ch.attempt.points_earned }}/{{ ch.max_points }} XP</span>
+            {% else %}
+              <span class="status-pill open">LIVE Now</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if ch.progression_unlocked or ch.attempt %}
+          <a href="{{ url_for('play_challenge', slug=ch.slug) }}" class="ch-play-btn">
+            <span>{% if ch.attempt %}Replay in Fun Mode{% else %}Play Game{% endif %}</span>
+            <span class="btn-arrow">→</span>
+          </a>
+        {% else %}
+          <div class="day-locked-bar">🔒 {{ ch.progression_reason }}</div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="glass-card" style="padding:28px;text-align:center;">
+      <h3>🎁 No Challenges Are LIVE Right Now</h3>
+      <p style="color:var(--snow-muted);margin-top:8px;">Check back soon — the Admin releases daily challenges one by one in the 15-Day schedule!</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section container" style="padding-top:10px;">
+  <div class="section-head left">
+    <span class="eyebrow">15 DAYS – 15 GAMES</span>
+    <h2>Daily Release Calendar</h2>
+  </div>
+  <div class="fifteen-day-grid">
+    {% for day in daily_schedule %}
+      <article class="day-release-card state-{{ day.card_state }}">
+        <div class="day-card-top">
+          <span class="day-badge">DAY {{ '%02d' % day.day_number }}</span>
+          <span class="day-status-pill pill-{{ day.card_state }}">{{ day.status_label }}</span>
+        </div>
+        <h3 class="day-card-title">{{ day.game_title }}</h3>
+        <div class="day-card-meta">
+          <span>📅 {{ day.scheduled_date_display }}</span>
+          <span>{{ day.category }}</span>
+        </div>
+        {% if day.is_playable and day.slug %}
+          <a href="{{ url_for('play_challenge', slug=day.slug) }}" class="ch-play-btn">
+            <span>Play Game</span><span class="btn-arrow">→</span>
+          </a>
+        {% elif day.release_status == 'LOCKED' %}
+          <div class="day-locked-bar">🔒 Competition Closed</div>
+        {% elif day.release_status == 'SCHEDULED' %}
+          <div class="day-locked-bar">⏳ Scheduled Lock</div>
+        {% else %}
+          <div class="day-locked-bar">🙈 Hidden by Admin</div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

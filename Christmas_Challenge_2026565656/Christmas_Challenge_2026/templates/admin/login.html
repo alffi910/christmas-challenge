@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secret Admin Login — Christmas Challenge 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="admin-body">
+  <main class="admin-login-shell">
+    <div class="admin-login-card">
+      <span class="admin-eyebrow">RESTRICTED ACCESS • OWNER ONLY</span>
+      <h1>🎄 Secret Admin Portal</h1>
+      <p style="color:rgba(255,253,247,0.75);margin:0 0 22px;">Authenticate with your administrator credentials to manage Christmas Challenge 2026.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="adm-flash {{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        <div class="field-stack" style="margin-bottom:14px;">
+          <label for="adm_username">Admin Username</label>
+          <input id="adm_username" name="username" type="text" class="adm-input" value="{{ form_username or '' }}" required autofocus>
+        </div>
+
+        <div class="field-stack" style="margin-bottom:20px;">
+          <label for="adm_password">Admin Password</label>
+          <input id="adm_password" name="password" type="password" class="adm-input" required>
+        </div>
+
+        <button type="submit" class="adm-btn adm-btn-gold" style="width:100%;padding:12px;">Unlock Admin Command Center →</button>
+      </form>
+
+      <p style="text-align:center;margin:18px 0 0;font-size:0.84rem;">
+        <a href="{{ url_for('home') }}">← Return to Public Arena</a>
+      </p>
+    </div>
+  </main>
+</body>
+</html>

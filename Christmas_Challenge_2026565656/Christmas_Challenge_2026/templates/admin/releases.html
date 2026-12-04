@@ -1,0 +1,150 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Daily Game Release Manager — Secret Admin Panel{% endblock %}
+{% block page_heading %}Daily Game Release Manager (15 Days – 15 Games){% endblock %}
+
+{% block content %}
+<section class="paper-card" style="margin-bottom:18px;">
+  <div class="release-policy-bar">
+    <div>
+      <h2>15-Day Daily Release Control</h2>
+      <p style="color:#546A62;margin-top:4px;font-size:0.86rem;">
+        Assign up to one game per competition day (Day 01–Day 15). Manual admin decisions always override scheduled dates. Only <strong>LIVE</strong> games are visible &amp; playable for players.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <span class="badge-pill badge-active">LIVE: {{ status_counts.get('LIVE', 0) }}</span>
+        <span class="badge-pill badge-scheduled">SCHEDULED: {{ status_counts.get('SCHEDULED', 0) }}</span>
+        <span class="badge-pill badge-draft">DRAFT: {{ status_counts.get('DRAFT', 0) }}</span>
+        <span class="badge-pill badge-blocked">LOCKED: {{ status_counts.get('LOCKED', 0) }}</span>
+        <span class="badge-pill badge-unpublished">UNPUBLISHED: {{ status_counts.get('UNPUBLISHED', 0) }}</span>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('admin.toggle_auto_release') }}" class="paper-card" style="margin:0;padding:12px 16px;background:#F8FAFC;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div style="font-size:0.78rem;font-weight:700;color:#063B2D;margin-bottom:6px;">AUTOMATIC SCHEDULED RELEASE</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <select name="auto_release_enabled" class="adm-select">
+          <option value="0" {% if not auto_release_enabled %}selected{% endif %}>OFF — Manual Admin Publish Only (Recommended)</option>
+          <option value="1" {% if auto_release_enabled %}selected{% endif %}>ON — Auto-Publish SCHEDULED Games on Date</option>
+        </select>
+        <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update Policy</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>15-Day Schedule Matrix (Day 01 to Day 15)</h2>
+    <span class="badge-pill badge-gold">One Game Maximum Per Day</span>
+  </div>
+
+  <div class="release-grid">
+    {% for row in schedule_rows %}
+      {% set st = row.release_status %}
+      <article class="release-day-card status-{{ st|lower }}" data-day="{{ row.day_number }}">
+        <div class="release-card-head">
+          <div>
+            <span class="release-day-tag">DAY {{ '%02d' % row.day_number }}</span>
+            <h3 style="margin:2px 0 0;font-size:1.02rem;color:#041F19;">{{ row.game_title or 'Unassigned Day Slot' }}</h3>
+            <small style="color:#546A62;">{{ row.game_category or 'Select a game below' }}</small>
+          </div>
+          <span class="badge-pill {{ 'badge-active' if st == 'LIVE' else ('badge-blocked' if st == 'LOCKED' else ('badge-scheduled' if st == 'SCHEDULED' else ('badge-unpublished' if st == 'UNPUBLISHED' else 'badge-draft'))) }}">
+            {{ st }}
+          </span>
+        </div>
+
+        <div class="release-meta-strip">
+          <span>📅 Scheduled: <strong>{{ row.scheduled_date_display }}</strong></span>
+          <span>👁 Players: <strong>{{ row.player_visibility }}</strong></span>
+        </div>
+
+        {% if row.published_at or row.locked_at %}
+          <div style="font-size:0.74rem;color:#546A62;">
+            {% if row.published_at %}Published: {{ row.published_at|ist }}{% endif %}
+            {% if row.locked_at %}{% if row.published_at %} • {% endif %}Locked: {{ row.locked_at|ist }}{% endif %}
+          </div>
+        {% endif %}
+
+        <!-- 1. Select Game, 2. Set Release Date, 3. Save Schedule -->
+        <form method="post" action="{{ url_for('admin.save_daily_schedule', day_number=row.day_number) }}" class="release-form-row">
+          <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+          <div class="field-stack">
+            <label style="font-size:0.72rem;font-weight:700;color:#334155;">Select Game</label>
+            <select name="game_id" class="adm-select" style="width:100%;">
+              <option value="">-- Unassigned --</option>
+              {% for gm in all_games %}
+                {% set owner_day = assigned_map.get(gm.id) %}
+                <option value="{{ gm.id }}" {% if row.game_id == gm.id %}selected{% endif %}>
+                  #{{ '%02d' % gm.order_index }} {{ gm.title }}{% if owner_day and owner_day != row.day_number %} (On Day {{ '%02d' % owner_day }}){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field-stack">
+            <label style="font-size:0.72rem;font-weight:700;color:#334155;">Release Date</label>
+            <input type="date" name="scheduled_date" value="{{ row.scheduled_date }}" class="adm-input" style="width:100%;">
+          </div>
+          <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save Schedule</button>
+        </form>
+
+        <!-- 4-8. Publish, Unpublish, Lock, Unlock, Release Now -->
+        <div class="release-actions-row">
+          <form method="post" action="{{ url_for('admin.daily_release_action', day_number=row.day_number) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="action" value="publish">
+            <button type="submit"
+                    class="adm-btn adm-btn-gold adm-btn-sm"
+                    data-confirm="Confirm PUBLISHING Day {{ '%02d' % row.day_number }} ({{ row.game_title or 'assigned game' }})? Players will be able to play it immediately."
+                    {% if not row.game_id or st == 'LIVE' %}disabled style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+              Publish Game
+            </button>
+          </form>
+
+          <form method="post" action="{{ url_for('admin.daily_release_action', day_number=row.day_number) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="action" value="release_now">
+            <button type="submit"
+                    class="adm-btn adm-btn-emerald adm-btn-sm"
+                    data-confirm="Release Day {{ '%02d' % row.day_number }} ({{ row.game_title or 'assigned game' }}) NOW ahead of schedule?"
+                    {% if not row.game_id or st == 'LIVE' %}disabled style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+              Release Now
+            </button>
+          </form>
+
+          <form method="post" action="{{ url_for('admin.daily_release_action', day_number=row.day_number) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="action" value="unpublish">
+            <button type="submit"
+                    class="adm-btn adm-btn-outline adm-btn-sm"
+                    {% if st == 'UNPUBLISHED' %}disabled style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+              Unpublish Game
+            </button>
+          </form>
+
+          <form method="post" action="{{ url_for('admin.daily_release_action', day_number=row.day_number) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="action" value="lock">
+            <button type="submit"
+                    class="adm-btn adm-btn-red adm-btn-sm"
+                    data-confirm="Confirm LOCKING Day {{ '%02d' % row.day_number }} ({{ row.game_title or 'assigned game' }})? Players will no longer be able to play it."
+                    {% if st == 'LOCKED' %}disabled style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+              Lock Game
+            </button>
+          </form>
+
+          <form method="post" action="{{ url_for('admin.daily_release_action', day_number=row.day_number) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+            <input type="hidden" name="action" value="unlock">
+            <button type="submit"
+                    class="adm-btn adm-btn-outline adm-btn-sm"
+                    {% if st != 'LOCKED' %}disabled style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+              Unlock Game
+            </button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

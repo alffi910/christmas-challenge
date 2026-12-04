@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Challenge Locked — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container arena-wrap">
+  <div class="glass-card gold-border unavailable-card">
+    <div class="unavail-icon">
+      {% if availability.status == 'LOCKED' %}
+        🔒
+      {% elif availability.status == 'SCHEDULED' %}
+        ⏳
+      {% else %}
+        🎁
+      {% endif %}
+    </div>
+
+    {% if availability.day_number %}
+      <span class="eyebrow">DAY {{ '%02d' % availability.day_number }} • {{ availability.status }}</span>
+    {% else %}
+      <span class="eyebrow">ACCESS RESTRICTED • {{ availability.status }}</span>
+    {% endif %}
+
+    <h1>
+      {% if availability.status == 'LOCKED' %}
+        {{ challenge_title }} — Competition Locked
+      {% elif availability.status == 'SCHEDULED' %}
+        Scheduled Challenge Locked
+      {% else %}
+        Challenge Not Yet Published
+      {% endif %}
+    </h1>
+
+    <p class="unavail-reason">{{ availability.reason }}</p>
+
+    {% if availability.scheduled_date %}
+      <div class="unavail-date-pill">
+        📅 Scheduled Release Date: <strong>{{ availability.scheduled_date }}</strong>
+      </div>
+    {% endif %}
+
+    <div class="hero-actions" style="justify-content:center;margin-top:24px;">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-gold">← Back to 15-Day Dashboard</a>
+      <a href="{{ url_for('challenge_list') }}" class="btn btn-glass">View Live Challenges</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "_icons.html" import challenge_icon %}
+{% block title %}{{ challenge.title }} — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container arena-wrap">
+  <div class="arena-header glass-card gold-border" style="--card-grad: {{ challenge.gradient }};">
+    <div class="arena-title-row">
+      <div class="arena-icon-badge">{{ challenge_icon(challenge.icon) }}</div>
+      <div>
+        <span class="eyebrow">CHALLENGE #{{ '%02d' % challenge.order_index }} • {{ challenge.category }}</span>
+        <h1>{{ challenge.title }}</h1>
+        <p>{{ challenge.short_desc }}</p>
+      </div>
+    </div>
+
+    <div class="arena-hud">
+      <div class="hud-chip">
+        <span>MAX XP</span>
+        <strong>{{ challenge.max_points }}</strong>
+      </div>
+      <div class="hud-chip">
+        <span>STATUS</span>
+        <strong>
+          {% if existing_attempt %}
+            Practice ({{ existing_attempt.points_earned }} XP saved)
+          {% else %}
+            Official Ranked Run
+          {% endif %}
+        </strong>
+      </div>
+      <div class="hud-chip">
+        <span>ELAPSED</span>
+        <strong id="arena-timer">00:00</strong>
+      </div>
+    </div>
+  </div>
+
+  {% if existing_attempt %}
+    <div class="practice-banner glass-card">
+      <span>🎄 You already completed this challenge for <strong>{{ existing_attempt.points_earned }} / {{ challenge.max_points }} XP</strong>. You can replay anytime for fun — your official leaderboard score stays locked!</span>
+      <a href="{{ url_for('challenge_result', slug=challenge.slug) }}" class="btn btn-outline-gold btn-sm">View Result</a>
+    </div>
+  {% endif %}
+
+  {% if challenge.game_type in ('quiz', 'riddles') %}
+    <!-- QUIZ / RIDDLES ARENA -->
+    <form method="post" class="quiz-arena" id="quiz-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="attempt_token" value="{{ attempt_token }}">
+      <input type="hidden" name="duration_seconds" id="quiz-duration" value="0">
+
+      <div class="quiz-progress-bar">
+        <div class="quiz-progress-fill" id="quiz-progress-fill" style="width: 0%;"></div>
+      </div>
+
+      {% for q in questions %}
+        <fieldset class="quiz-card glass-card" data-q-index="{{ loop.index }}">
+          <legend>
+            <span class="q-badge">Q{{ loop.index }}</span>
+            <span>{{ q.prompt }}</span>
+          </legend>
+          <div class="options-grid">
+            <label class="option-tile">
+              <input type="radio" name="q_{{ q.id }}" value="A" required>
+              <span class="opt-key">A</span>
+              <span class="opt-text">{{ q.option_a }}</span>
+            </label>
+            <label class="option-tile">
+              <input type="radio" name="q_{{ q.id }}" value="B">
+              <span class="opt-key">B</span>
+              <span class="opt-text">{{ q.option_b }}</span>
+            </label>
+            {% if q.option_c %}
+              <label class="option-tile">
+                <input type="radio" name="q_{{ q.id }}" value="C">
+                <span class="opt-key">C</span>
+                <span class="opt-text">{{ q.option_c }}</span>
+              </label>
+            {% endif %}
+            {% if q.option_d %}
+              <label class="option-tile">
+                <input type="radio" name="q_{{ q.id }}" value="D">
+                <span class="opt-key">D</span>
+                <span class="opt-text">{{ q.option_d }}</span>
+              </label>
+            {% endif %}
+          </div>
+        </fieldset>
+      {% endfor %}
+
+      <div class="quiz-submit-row">
+        <a href="{{ url_for('challenge_list') }}" class="btn btn-glass">← Back to Challenges</a>
+        <button type="submit" class="btn btn-gold btn-xl btn-glow">Submit Official Answers →</button>
+      </div>
+    </form>
+
+  {% else %}
+    <!-- INTERACTIVE MINI-GAME ARENA -->
+    <div id="interactive-game-stage"
+         class="game-stage glass-card gold-border {% if challenge.arena_zone == 'arcade' %}arcade-portal-stage{% endif %}"
+         data-game-type="{{ challenge.game_type }}"
+         data-slug="{{ challenge.slug }}"
+         data-max-points="{{ challenge.max_points }}"
+         data-attempt-token="{{ attempt_token }}"
+         data-submit-url="{{ url_for('submit_mini_game', slug=challenge.slug) }}"
+         data-answer-url="{{ url_for('cinema_answer_step', slug=challenge.slug) }}"
+         data-verify-url="{{ url_for('verify_puzzle_step', slug=challenge.slug) }}">
+      <div class="game-loading">Initializing North Pole Game Arena...</div>
+    </div>
+    <script id="game-config-data" type="application/json">{{ game_config_json|safe }}</script>
+    <script id="cinema-questions-data" type="application/json">{{ cinema_questions_json|safe }}</script>
+    <script id="puzzle-items-data" type="application/json">{{ puzzle_items_json|default('[]')|safe }}</script>
+    <div class="quiz-submit-row">
+      <a href="{{ url_for('challenge_list') }}" class="btn btn-glass">← Back to All Challenges</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/games.js') }}"></script>
+<script src="{{ url_for('static', filename='js/arcade_cinema.js') }}"></script>
+<script src="{{ url_for('static', filename='js/new_games.js') }}"></script>
+{% endblock %}

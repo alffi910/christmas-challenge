@@ -1,0 +1,104 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Players Management — Secret Admin Panel{% endblock %}
+{% block page_heading %}Players Management{% endblock %}
+
+{% block content %}
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>Registered Challengers ({{ players|length }})</h2>
+    <a href="{{ url_for('admin.export_players_csv') }}" class="adm-btn adm-btn-emerald adm-btn-sm">⬇ Export Players CSV</a>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <form method="get" class="adm-filter-bar">
+    <input type="search" name="q" value="{{ q }}" class="adm-input" placeholder="Search username or display name..." style="min-width:220px;flex:1;">
+    <select name="score" class="adm-select">
+      <option value="all" {% if score_filter == 'all' %}selected{% endif %}>All Scores</option>
+      <option value="high" {% if score_filter == 'high' %}selected{% endif %}>500+ XP</option>
+      <option value="mid" {% if score_filter == 'mid' %}selected{% endif %}>100–499 XP</option>
+      <option value="zero" {% if score_filter == 'zero' %}selected{% endif %}>0 XP</option>
+    </select>
+    <select name="rank" class="adm-select">
+      <option value="all" {% if rank_filter == 'all' %}selected{% endif %}>All Ranks</option>
+      <option value="top3" {% if rank_filter == 'top3' %}selected{% endif %}>Top 3</option>
+      <option value="top10" {% if rank_filter == 'top10' %}selected{% endif %}>Top 10</option>
+      <option value="unranked" {% if rank_filter == 'unranked' %}selected{% endif %}>Unranked</option>
+    </select>
+    <select name="activity" class="adm-select">
+      <option value="all" {% if activity_filter == 'all' %}selected{% endif %}>All Activity</option>
+      <option value="online" {% if activity_filter == 'online' %}selected{% endif %}>Currently Active</option>
+      <option value="inactive" {% if activity_filter == 'inactive' %}selected{% endif %}>Zero Attempts</option>
+      <option value="blocked" {% if activity_filter == 'blocked' %}selected{% endif %}>Blocked Accounts</option>
+    </select>
+    <button type="submit" class="adm-btn adm-btn-gold">Apply Filters</button>
+    <a href="{{ url_for('admin.players') }}" class="adm-btn adm-btn-outline">Reset</a>
+  </form>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Player</th>
+          <th>Registered (IST)</th>
+          <th>Score / 1000</th>
+          <th>Rank</th>
+          <th>Played</th>
+          <th>Completed</th>
+          <th>Attempts</th>
+          <th>Last Active (IST)</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in players %}
+          <tr>
+            <td>#{{ p.id }}</td>
+            <td>
+              <strong>{{ p.display_name }}</strong>
+              <small style="display:block;color:#546A62;">@{{ p.username }}</small>
+            </td>
+            <td><small>{{ p.created_at|ist }}</small></td>
+            <td><strong>{{ p.total_score }}</strong> / {{ official_max_xp }}</td>
+            <td>{% if p.rank %}<strong>#{{ p.rank }}</strong>{% else %}<span class="badge-pill badge-muted">—</span>{% endif %}</td>
+            <td>{{ p.games_played }} / {{ official_goal_count }}</td>
+            <td>{{ p.games_completed }} / {{ official_goal_count }}</td>
+            <td>{{ p.total_attempts }}</td>
+            <td><small>{{ p.last_active_at|ist }}</small></td>
+            <td>
+              {% if p.is_blocked %}
+                <span class="badge-pill badge-blocked">Blocked</span>
+              {% elif p.is_online %}
+                <span class="badge-pill badge-online">● Active Now</span>
+              {% else %}
+                <span class="badge-pill badge-active">Active</span>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap;">
+              <a href="{{ url_for('admin.player_detail', user_id=p.id) }}" class="adm-btn adm-btn-emerald adm-btn-sm">Profile</a>
+              <form method="post" action="{{ url_for('admin.toggle_block_player', user_id=p.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+                <button type="submit" class="adm-btn {{ 'adm-btn-gold' if p.is_blocked else 'adm-btn-red' }} adm-btn-sm">
+                  {{ 'Unblock' if p.is_blocked else 'Block' }}
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('admin.remove_player', user_id=p.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+                <button type="submit"
+                        class="adm-btn adm-btn-outline adm-btn-sm"
+                        style="color:#991B1B;border-color:#FCA5A5;"
+                        data-confirm="Confirm PERMANENTLY REMOVING player @{{ p.username }} ({{ p.display_name }})? All their scores and attempts will be deleted and cannot be undone.">
+                  Remove
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11" style="text-align:center;color:#546A62;">No players match your current filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

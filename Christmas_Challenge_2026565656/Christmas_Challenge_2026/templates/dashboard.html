@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% from "_icons.html" import challenge_icon %}
+{% block title %}Player Dashboard — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container dashboard-wrap" data-first-place="{{ '1' if stats.is_first_place else '0' }}">
+  {% if stats.is_first_place %}
+    <div class="first-place-banner glass-card gold-border">
+      <span>👑</span>
+      <strong>YOU ARE CURRENTLY #1 IN CHRISTMAS CHALLENGE 2026!</strong>
+      <span>🎂</span>
+    </div>
+  {% endif %}
+
+  <!-- WELCOME & PROFILE HERO -->
+  <div class="dash-hero glass-card gold-border">
+    <div class="dash-player">
+      <div class="dash-avatar" id="dash-avatar" style="background: {{ current_user.avatar.bg }}">
+        {{ current_user.avatar.badge }}
+      </div>
+      <div>
+        <span class="eyebrow">CHRISTMAS GAMING FESTIVAL • COMMAND CENTER</span>
+        <h1>Welcome, {{ current_user.display_name }}!</h1>
+        <p>@{{ current_user.username }} • {{ current_user.avatar.name }}</p>
+      </div>
+    </div>
+
+    <div class="dash-stats-grid">
+      <div class="dash-stat">
+        <span>OFFICIAL SCORE</span>
+        <strong class="gold-text">{{ stats.total_points }}</strong>
+        <small>of {{ stats.total_possible_xp }} max</small>
+      </div>
+      <div class="dash-stat">
+        <span>LEADERBOARD RANK</span>
+        <strong>{% if stats.rank %}#{{ stats.rank }}{% else %}Unranked{% endif %}</strong>
+        <small>{% if stats.rank %}of {{ stats.total_players_ranked }} players{% else %}Play 1 official game{% endif %}</small>
+      </div>
+      <div class="dash-stat">
+        <span>OFFICIAL CLEARS</span>
+        <strong>{{ stats.completed_count }} / {{ stats.official_goal_count }}</strong>
+        <small>Today's Cap: {{ stats.today_official_completed }} / {{ stats.daily_cap }} Official Games</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUN STATUS MESSAGE BANNER -->
+  <div class="fun-status-banner glass-card">
+    <span class="fun-spark">🎄</span>
+    <strong>{{ stats.fun_message }}</strong>
+    {% if stats.bonus_points %}
+      <span class="bonus-chip">+{{ stats.bonus_points }} Bonus Festival XP</span>
+    {% endif %}
+  </div>
+
+  <!-- ANIMATED PROGRESS BAR + AVATAR CUSTOMIZER -->
+  <div class="dash-row">
+    <div class="glass-card gold-border dash-panel">
+      <div class="panel-head">
+        <h2>Official {{ '{:,}'.format(stats.total_possible_xp) }}-Point Battle Progress</h2>
+        <span class="gold-text">{{ stats.progress_pct }}%</span>
+      </div>
+      <div class="xp-progress-track">
+        <div class="xp-progress-fill" data-target-width="{{ stats.progress_pct }}" style="width: 0%;"></div>
+      </div>
+      <p class="panel-sub">
+        {% if stats.completed_count >= stats.official_goal_count %}
+          🎉 Extraordinary! You completed all {{ stats.official_goal_count }} official challenges of Christmas Challenge 2026!
+        {% else %}
+          Complete {{ stats.official_goal_count - stats.completed_count }} more official challenge{{ '' if (stats.official_goal_count - stats.completed_count) == 1 else 's' }} (max 2 new official completions/day) to maximize your {{ '{:,}'.format(stats.total_possible_xp) }}-point score!
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="glass-card dash-panel">
+      <div class="panel-head">
+        <h2>Choose Your Festive Avatar</h2>
+        <span class="panel-note" id="avatar-save-status">Click to equip</span>
+      </div>
+      <div class="avatar-picker-row">
+        {% for av in avatars %}
+          <button type="button"
+                  class="avatar-choice {% if current_user.avatar_id == av.id %}active{% endif %}"
+                  data-avatar-id="{{ av.id }}"
+                  data-avatar-badge="{{ av.badge }}"
+                  data-avatar-bg="{{ av.bg }}"
+                  title="{{ av.name }}">
+            <span class="av-circle" style="background: {{ av.bg }}">{{ av.badge }}</span>
+            <small>{{ av.name }}</small>
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 0: 15 DAYS – 15 GAMES DAILY RELEASE CALENDAR -->
+  <section class="section zone-section" id="fifteen-days-schedule">
+    <div class="zone-header glass-card gold-border">
+      <div>
+        <span class="eyebrow">ADMIN-CONTROLLED DAILY CHALLENGE UNLOCK</span>
+        <h2>🎄 15 Days – 15 Games</h2>
+        <p>Track all 15 competition days. Only <strong>LIVE</strong> challenges published by the Tournament Admin can be played right now!</p>
+      </div>
+    </div>
+
+    <div class="fifteen-day-grid">
+      {% for day in daily_schedule %}
+        <article class="day-release-card state-{{ day.card_state }}" data-day="{{ day.day_number }}" style="--card-grad: {{ day.gradient }}; --card-accent: {{ day.accent }};">
+          <div class="day-card-top">
+            <span class="day-badge">DAY {{ '%02d' % day.day_number }}</span>
+            <span class="day-status-pill pill-{{ day.card_state }}">
+              {% if day.release_status == 'LIVE' %}
+                ● LIVE
+              {% elif day.release_status == 'SCHEDULED' %}
+                ⏳ SCHEDULED
+              {% elif day.release_status == 'LOCKED' %}
+                🔒 LOCKED
+              {% elif day.release_status == 'UNPUBLISHED' %}
+                🙈 HIDDEN
+              {% else %}
+                📝 COMING SOON
+              {% endif %}
+            </span>
+          </div>
+
+          <h3 class="day-card-title">{{ day.game_title }}</h3>
+          <p class="day-card-desc">{{ day.short_desc }}</p>
+
+          <div class="day-card-meta">
+            <span>📅 {{ day.scheduled_date_display }}</span>
+            {% if day.is_playable and day.attempt %}
+              <strong class="gold-text">✓ {{ day.attempt.points_earned }} / {{ day.max_points }} XP</strong>
+            {% elif day.release_status == 'LOCKED' and day.attempt %}
+              <strong>Saved: {{ day.attempt.points_earned }} XP</strong>
+            {% else %}
+              <span>{{ day.category }}</span>
+            {% endif %}
+          </div>
+
+          {% if day.is_playable and day.slug %}
+            <a href="{{ url_for('play_challenge', slug=day.slug) }}" class="ch-play-btn">
+              <span>{% if day.attempt %}Replay Live Game{% else %}Play Game{% endif %}</span>
+              <span class="btn-arrow">→</span>
+            </a>
+          {% elif day.is_progression_locked %}
+            <div class="day-locked-bar">🔒 {{ day.progression_note }}</div>
+          {% elif day.release_status == 'LOCKED' %}
+            <div class="day-locked-bar">🔒 Closed / Completed Window</div>
+          {% elif day.release_status == 'SCHEDULED' %}
+            <div class="day-locked-bar">⏳ Locked Until Released</div>
+          {% else %}
+            <div class="day-locked-bar">🙈 Hidden by Admin</div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ZONE MACRO -->
+  {% macro render_zone_cards(zone_items, is_arcade_zone=False) %}
+    {% if zone_items %}
+      <div class="challenge-grid">
+        {% for ch in zone_items %}
+          <article class="challenge-card {% if is_arcade_zone %}arcade-card-glow{% endif %}" style="--card-grad: {{ ch.gradient }}; --card-accent: {{ ch.accent }};">
+            <div class="ch-card-glow"></div>
+            <div class="ch-card-top">
+              <span class="ch-number">{{ 'OFFICIAL 100 XP' if ch.is_official else 'FESTIVAL BONUS' }}</span>
+              <span class="ch-cat">{{ ch.category }}</span>
+            </div>
+            <div class="ch-icon-stage">{{ challenge_icon(ch.icon) }}</div>
+            <h3 class="ch-title">{{ ch.title }}</h3>
+            <p class="ch-desc">{{ ch.short_desc }}</p>
+            <div class="ch-meta">
+              <div class="ch-points">
+                <span class="meta-label">PERSONAL BEST</span>
+                <strong>{{ ch.attempt.points_earned if ch.attempt else 0 }} / {{ ch.max_points }} XP</strong>
+              </div>
+              <div class="ch-status">
+                {% if ch.attempt %}
+                  <span class="status-pill done">✓ Cleared</span>
+                {% else %}
+                  <span class="status-pill open">Play Now</span>
+                {% endif %}
+              </div>
+            </div>
+            {% if ch.progression_unlocked or ch.attempt %}
+              <a href="{{ url_for('play_challenge', slug=ch.slug) }}" class="ch-play-btn">
+                <span>{% if ch.attempt %}Replay in Fun Mode{% else %}Launch Game{% endif %}</span>
+                <span class="btn-arrow">→</span>
+              </a>
+            {% else %}
+              <div class="day-locked-bar">🔒 {{ ch.progression_reason }}</div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="glass-card" style="padding:20px;color:var(--snow-muted);">
+        🎁 No LIVE games have been released in this zone yet — check the <strong>15 Days – 15 Games</strong> schedule above!
+      </div>
+    {% endif %}
+  {% endmacro %}
+
+  <!-- SECTION 1: QUIZ ARENA -->
+  <section class="section zone-section">
+    <div class="zone-header glass-card">
+      <div>
+        <span class="eyebrow">CATEGORY 1 • TRIVIA, RIDDLES &amp; LOGIC</span>
+        <h2>🧠 QUIZ ARENA</h2>
+        <p>Test your holiday knowledge, riddles, ciphers, and word skills across 5 Official Challenges (500 pts) + Bonus Brain Games.</p>
+      </div>
+    </div>
+    {{ render_zone_cards(challenges|selectattr('arena_zone', 'equalto', 'quiz')|list) }}
+  </section>
+
+  <!-- SECTION 2: CHRISTMAS ARCADE ZONE -->
+  <section class="section zone-section arcade-zone-shell">
+    <div class="zone-header glass-card gold-border arcade-banner">
+      <div>
+        <span class="eyebrow">CATEGORY 2 • LIVE HTML5 ACTION PORTAL</span>
+        <h2>🕹️ CHRISTMAS ARCADE ZONE</h2>
+        <p>Hill climbing, rooftop jumping, and festive brick-breaking! 3 Official Arcade Challenges (300 pts) + Bonus Blitz.</p>
+      </div>
+    </div>
+    {{ render_zone_cards(challenges|selectattr('arena_zone', 'equalto', 'arcade')|list, True) }}
+  </section>
+
+  <!-- SECTION 3: MALAYALAM CINEMA ZONE -->
+  <section class="section zone-section">
+    <div class="zone-header glass-card cinema-banner">
+      <div>
+        <span class="eyebrow">CATEGORY 3 • 100% MOLLYWOOD EXCLUSIVELY</span>
+        <h2>🎬 MALAYALAM CINEMA ZONE</h2>
+        <p>Strictly Malayalam cinema! 2 Official Mollywood Challenges (200 pts) plus Movie Stills, Scene Clips &amp; Blur Poster challenges.</p>
+      </div>
+    </div>
+    {{ render_zone_cards(challenges|selectattr('arena_zone', 'equalto', 'cinema')|list) }}
+  </section>
+
+  <!-- RECENT GAME HISTORY -->
+  <section class="section">
+    <div class="section-head left">
+      <span class="eyebrow">PERSONAL TELEMETRY</span>
+      <h2>Recent Game History</h2>
+    </div>
+    <div class="glass-card table-wrap" style="padding:18px;">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th>Game</th>
+            <th>Category</th>
+            <th>Attempt</th>
+            <th>Score</th>
+            <th>Details</th>
+            <th>Completed (IST)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in stats.recent_history %}
+            <tr>
+              <td><strong>{{ h.game_title }}</strong></td>
+              <td>{{ h.arena_zone|upper }} {{ '(Official)' if h.is_official else '(Bonus)' }}</td>
+              <td>#{{ h.attempt_number }}</td>
+              <td class="lb-xp">{{ h.score_obtained }} / {{ h.max_score }}</td>
+              <td>
+                {% if h.distance_travelled %}{{ h.distance_travelled }}m • {% endif %}
+                {% if h.gifts_collected %}{{ h.gifts_collected }} gifts • {% endif %}
+                {{ h.time_spent_seconds }}s
+              </td>
+              <td><small>{{ h.completed_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="empty-table">No completed runs yet — launch your first game above!</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ACHIEVEMENT BADGES -->
+  <section class="section">
+    <div class="section-head left">
+      <span class="eyebrow">UNLOCKABLE HONORS</span>
+      <h2>Achievement Badges ({{ stats.unlocked_badge_count }} / {{ stats.badges|length }})</h2>
+    </div>
+    <div class="badges-grid">
+      {% for badge in stats.badges %}
+        <div class="badge-card glass-card {{ 'unlocked tier-' + badge.tier if badge.unlocked else 'locked' }}">
+          <div class="badge-emblem">{{ challenge_icon(badge.icon if badge.icon in ('sleigh', 'snowflake') else 'tree') }}</div>
+          <div>
+            <h3>{{ badge.title }}</h3>
+            <p>{{ badge.description }}</p>
+            <span class="badge-state">{{ '✓ Unlocked' if badge.unlocked else 'Locked' }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

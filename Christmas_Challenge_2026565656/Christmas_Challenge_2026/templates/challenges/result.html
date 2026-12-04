@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_icons.html" import challenge_icon %}
+{% block title %}Result: {{ challenge.title }} — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container result-stage"
+         data-celebrate="{{ '1' if celebrate else '0' }}"
+         data-first-place="{{ '1' if stats.is_first_place else '0' }}">
+  <div class="result-card glass-card gold-border">
+    <!-- Animated Gift Box Opening Visual -->
+    <div class="result-gift-celebration">
+      <div class="gift-box-stage open" aria-hidden="true">
+        <div class="gift-lid"></div>
+        <div class="gift-body">
+          <div class="gift-ribbon-v"></div>
+          <div class="gift-ribbon-h"></div>
+        </div>
+      </div>
+    </div>
+
+    {% if stats.is_first_place %}
+      <div class="first-place-banner">
+        <span>👑</span>
+        <strong>YOU ARE #1 ON THE CHRISTMAS LEADERBOARD!</strong>
+        <span>👑</span>
+      </div>
+    {% endif %}
+
+    <span class="eyebrow">CHALLENGE COMPLETE • {{ challenge.category }}</span>
+    <h1>{{ challenge.title }}</h1>
+
+    <div class="result-xp-ring">
+      <div class="xp-big">+{{ last_review.points_earned if last_review else attempt.points_earned }} XP</div>
+      <div class="xp-sub">
+        {% if last_review and last_review.is_practice %}
+          Practice Run (Official Saved Score: {{ attempt.points_earned }} / {{ challenge.max_points }} XP)
+        {% else %}
+          Official Score Saved! ({{ attempt.points_earned }} / {{ challenge.max_points }} XP)
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="result-stats-row">
+      <div class="rstat glass-card">
+        <span>ACCURACY / SCORE</span>
+        <strong>{{ last_review.correct if last_review else attempt.correct_count }} / {{ last_review.total if last_review else attempt.total_count }}</strong>
+      </div>
+      <div class="rstat glass-card">
+        <span>TOTAL XP</span>
+        <strong>{{ stats.total_points }} XP</strong>
+      </div>
+      <div class="rstat glass-card">
+        <span>LIVE RANK</span>
+        <strong>{% if stats.rank %}#{{ stats.rank }}{% else %}—{% endif %}</strong>
+      </div>
+      <div class="rstat glass-card">
+        <span>PROGRESS</span>
+        <strong>{{ stats.completed_count }} / {{ stats.official_goal_count }}</strong>
+      </div>
+    </div>
+
+    {% if last_review and last_review.summary %}
+      <p class="result-summary">{{ last_review.summary }}</p>
+    {% endif %}
+
+    {% if last_review and last_review.review %}
+      <div class="review-list">
+        <h3>Answer Breakdown</h3>
+        {% for item in last_review.review %}
+          <div class="review-item {{ 'right' if item.is_right else 'wrong' }}">
+            <div class="review-q">
+              <span>{{ '✓' if item.is_right else '✕' }}</span>
+              <strong>{{ item.prompt }}</strong>
+            </div>
+            <div class="review-meta">
+              Your answer: <strong>{{ item.chosen or 'None' }}</strong> • Correct: <strong>{{ item.correct }}</strong>
+              {% if item.explanation %}<p>{{ item.explanation }}</p>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="result-actions">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-glass">Go to Dashboard</a>
+      <a href="{{ url_for('leaderboard') }}" class="btn btn-outline-gold">🏆 View Leaderboard</a>
+      {% if next_challenge %}
+        <a href="{{ url_for('play_challenge', slug=next_challenge.slug) }}" class="btn btn-gold btn-glow">
+          Next: {{ next_challenge.title }} →
+        </a>
+      {% else %}
+        <a href="{{ url_for('challenge_list') }}" class="btn btn-gold btn-glow">All {{ official_goal_count }} Challenges →</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

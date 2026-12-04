@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Rules &amp; Prize — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="page-banner container">
+  <div class="banner-inner glass-card gold-border">
+    <div>
+      <span class="eyebrow">OFFICIAL TOURNAMENT GUIDE</span>
+      <h1>Rules, Scoring &amp; Grand Prize</h1>
+      <p>Everything you need to know to play fairly, earn maximum XP, and claim the Christmas Cake.</p>
+    </div>
+    <a href="{{ url_for('challenge_list') }}" class="btn btn-gold">Enter Challenge Arena →</a>
+  </div>
+</section>
+
+<section class="section container rules-grid">
+  <article class="glass-card rule-card">
+    <span class="rule-num">01</span>
+    <h3>One Official Run Per Challenge</h3>
+    <p>Each of the {{ official_goal_count }} official challenges records your first completed run as your official leaderboard XP (max {{ official_max_xp }} XP, up to 2 new official games unlocked per day). Afterward, you can replay completed games anytime in Practice Mode for fun.</p>
+  </article>
+  <article class="glass-card rule-card">
+    <span class="rule-num">02</span>
+    <h3>Speed &amp; Skill Bonuses</h3>
+    <p>Quizzes and Riddles reward accuracy, while Arcade &amp; Puzzle challenges (Memory Match, Snowflake Catcher, Number Cipher, Word Scramble, Jingle Sequence, Starlight Tree) reward precision and speed.</p>
+  </article>
+  <article class="glass-card rule-card">
+    <span class="rule-num">03</span>
+    <h3>Fair Tiebreakers</h3>
+    <p>If two players share the same Total XP, the leaderboard ranks by more completed challenges first, then earlier completion timestamp.</p>
+  </article>
+  <article class="glass-card rule-card gold-border">
+    <span class="rule-num">04</span>
+    <h3>The Grand Christmas Cake</h3>
+    <p>When the countdown reaches zero on December 25, 2026, the player standing at #1 on the podium wins the official 2026 Christmas Cake Crown!</p>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Competition Settings &amp; Audit Log — Secret Admin Panel{% endblock %}
+{% block page_heading %}Competition Settings &amp; Audit Trail{% endblock %}
+
+{% block content %}
+<section class="paper-card">
+  <h2>Tournament Schedule &amp; Controls</h2>
+  <form method="post" style="margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+    <div class="form-grid-3" style="margin-bottom:14px;">
+      <div class="field-stack">
+        <label>Competition Title</label>
+        <input type="text" name="title" value="{{ settings.title }}" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="field-stack">
+        <label>Start Date/Time (IST ISO)</label>
+        <input type="text" name="starts_at" value="{{ settings.starts_at }}" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="field-stack">
+        <label>End Date/Time (IST ISO)</label>
+        <input type="text" name="closes_at" value="{{ settings.closes_at }}" class="adm-input" style="width:100%;" required>
+      </div>
+    </div>
+    <div class="form-grid-2" style="margin-bottom:16px;">
+      <div class="field-stack">
+        <label>Require Invitation Code on Registration</label>
+        <select name="require_invite_code" class="adm-select" style="width:100%;">
+          <option value="0" {% if not settings.require_invite_code %}selected{% endif %}>Optional (Open Registration)</option>
+          <option value="1" {% if settings.require_invite_code %}selected{% endif %}>Required (Invite-Only)</option>
+        </select>
+      </div>
+      <div class="field-stack">
+        <label>Active Player Timeout (Minutes)</label>
+        <input type="number" name="active_timeout_minutes" min="1" max="120" value="{{ settings.active_timeout_minutes or 15 }}" class="adm-input" style="width:100%;">
+      </div>
+    </div>
+    <button type="submit" class="adm-btn adm-btn-gold">Save Settings</button>
+  </form>
+</section>
+
+<section class="paper-card">
+  <h2>Admin Audit Log (All Moderation &amp; Score Changes in IST)</h2>
+  <div class="adm-table-wrap" style="margin-top:12px;">
+    <table class="adm-table">
+      <thead><tr><th>ID</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th><th>Reason</th><th>Time (IST)</th></tr></thead>
+      <tbody>
+        {% for log in audit_logs %}
+          <tr>
+            <td>#{{ log.id }}</td>
+            <td><strong>@{{ log.admin_username }}</strong></td>
+            <td><span class="badge-pill badge-gold">{{ log.action_type }}</span></td>
+            <td>{{ log.target_type }} ({{ log.target_id }})</td>
+            <td>{{ log.details }}</td>
+            <td>{{ log.reason }}</td>
+            <td><small>{{ log.created_at|ist }}</small></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center;color:#546A62;">No audit entries recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

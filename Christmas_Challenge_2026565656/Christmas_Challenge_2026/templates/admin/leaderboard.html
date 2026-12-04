@@ -1,0 +1,100 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Live Leaderboard — Secret Admin Panel{% endblock %}
+{% block page_heading %}Live Leaderboard &amp; Score Audit{% endblock %}
+
+{% block content %}
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>Official Rankings (Max {{ '{:,}'.format(official_max_xp) }} pts • Tie-break by Completion Time)</h2>
+    <a href="{{ url_for('admin.export_leaderboard_csv') }}" class="adm-btn adm-btn-emerald adm-btn-sm">⬇ Export Leaderboard CSV</a>
+  </div>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Total Score</th>
+          <th>Games Completed</th>
+          <th>Total Attempts</th>
+          <th>Total Time</th>
+          <th>Last Completed (IST)</th>
+          <th>Status</th>
+          <th>Inspect</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><strong>#{{ row.rank }}</strong></td>
+            <td>
+              <strong>{{ row.display_name }}</strong>
+              <small style="display:block;color:#546A62;">@{{ row.username }}</small>
+            </td>
+            <td><strong>{{ row.total_points }} / {{ official_max_xp }}</strong></td>
+            <td>{{ row.completed_count }} / {{ official_goal_count }}</td>
+            <td>{{ row.total_attempts }}</td>
+            <td>{{ row.total_time_seconds }}s</td>
+            <td><small>{{ row.last_completed_at|ist }}</small></td>
+            <td>
+              {% if row.is_blocked %}
+                <span class="badge-pill badge-blocked">Blocked</span>
+              {% else %}
+                <span class="badge-pill badge-active">Active</span>
+              {% endif %}
+            </td>
+            <td><a href="{{ url_for('admin.player_detail', user_id=row.id) }}" class="adm-btn adm-btn-outline adm-btn-sm">Inspect</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" style="text-align:center;color:#546A62;">No leaderboard entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Recent Score Submissions</h2>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Player</th><th>Game</th><th>Score</th><th>Time</th><th>Submitted (IST)</th></tr></thead>
+        <tbody>
+          {% for h in score_history %}
+            <tr>
+              <td>@{{ h.username }}</td>
+              <td>{{ h.game_title }} (#{{ h.attempt_number }})</td>
+              <td><strong>{{ h.score_obtained }}</strong> <small>(+{{ h.speed_bonus }})</small></td>
+              <td>{{ h.time_spent_seconds }}s</td>
+              <td><small>{{ h.completed_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align:center;color:#546A62;">No submissions yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paper-card">
+    <h2>Admin Score Adjustments Log</h2>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Admin</th><th>Change</th><th>Reason</th><th>Time (IST)</th></tr></thead>
+        <tbody>
+          {% for log in audit_scores %}
+            <tr>
+              <td>@{{ log.admin_username }}</td>
+              <td>{{ log.details }}</td>
+              <td>{{ log.reason }}</td>
+              <td><small>{{ log.created_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" style="text-align:center;color:#546A62;">No manual score adjustments recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

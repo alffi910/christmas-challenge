@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="page-banner container">
+  <div class="banner-inner glass-card gold-border leaderboard-hero-banner">
+    <div>
+      <span class="eyebrow">THE CHRISTMAS RACE</span>
+      <h1>🏆 Trophy Leaderboard</h1>
+      <p>Top players vying for the Golden Crown and the 2026 Artisan Christmas Cake.</p>
+    </div>
+    <div class="trophy-thumb-wrap">
+      <img src="{{ url_for('static', filename='images/christmas-trophy.jpg') }}" alt="Christmas Champion Trophy" class="trophy-thumb">
+    </div>
+  </div>
+</section>
+
+{% if user_is_first %}
+<section class="container" id="first-place-celebration" data-first-place="1">
+  <div class="first-place-banner glass-card gold-border">
+    <span>👑</span>
+    <strong>CONGRATULATIONS! YOU HOLD FIRST PLACE FOR THE CHRISTMAS CAKE!</strong>
+    <span>🎉</span>
+  </div>
+</section>
+{% endif %}
+
+<section class="section container">
+  <!-- PODIUM -->
+  <div class="podium-stage">
+    {% set p1 = podium[0] if podium|length >= 1 else None %}
+    {% set p2 = podium[1] if podium|length >= 2 else None %}
+    {% set p3 = podium[2] if podium|length >= 3 else None %}
+
+    <div class="podium-slot silver-slot glass-card animate-rank" style="--rank-delay: 0.12s;">
+      <div class="medal-tag">🥈 Silver • Second Place</div>
+      {% if p2 %}
+        <div class="podium-avatar" style="background: {{ p2.avatar.bg }}">{{ p2.avatar.badge }}</div>
+        <h3>{{ p2.display_name }}</h3>
+        <div class="podium-handle">@{{ p2.username }}</div>
+        <div class="podium-score">{{ p2.total_points }} XP</div>
+        <div class="podium-count">{{ p2.completed_count }} / {{ official_goal_count }} Challenges</div>
+      {% else %}
+        <div class="podium-avatar empty">❄️</div>
+        <h3>Open Silver Spot</h3>
+        <div class="podium-score">0 XP</div>
+        <div class="podium-count">0 / {{ official_goal_count }} Challenges</div>
+      {% endif %}
+      <div class="podium-pedestal silver-pedestal">2</div>
+    </div>
+
+    <div class="podium-slot gold-slot glass-card gold-border animate-rank" style="--rank-delay: 0.04s;">
+      <div class="crown-float" aria-hidden="true">👑</div>
+      <div class="medal-tag gold-tag">🥇 Gold • First Place</div>
+      {% if p1 %}
+        <div class="podium-avatar gold-avatar" style="background: {{ p1.avatar.bg }}">{{ p1.avatar.badge }}</div>
+        <h3>{{ p1.display_name }}</h3>
+        <div class="podium-handle">@{{ p1.username }}</div>
+        <div class="podium-score gold-text">{{ p1.total_points }} XP</div>
+        <div class="podium-count">{{ p1.completed_count }} / {{ official_goal_count }} Challenges</div>
+      {% else %}
+        <div class="podium-avatar gold-avatar empty">🌟</div>
+        <h3>Crown Unclaimed</h3>
+        <div class="podium-score gold-text">0 XP</div>
+        <div class="podium-count">0 / {{ official_goal_count }} Challenges</div>
+      {% endif %}
+      <div class="podium-pedestal gold-pedestal">1</div>
+    </div>
+
+    <div class="podium-slot bronze-slot glass-card animate-rank" style="--rank-delay: 0.2s;">
+      <div class="medal-tag">🥉 Bronze • Third Place</div>
+      {% if p3 %}
+        <div class="podium-avatar" style="background: {{ p3.avatar.bg }}">{{ p3.avatar.badge }}</div>
+        <h3>{{ p3.display_name }}</h3>
+        <div class="podium-handle">@{{ p3.username }}</div>
+        <div class="podium-score">{{ p3.total_points }} XP</div>
+        <div class="podium-count">{{ p3.completed_count }} / {{ official_goal_count }} Challenges</div>
+      {% else %}
+        <div class="podium-avatar empty">🎁</div>
+        <h3>Open Bronze Spot</h3>
+        <div class="podium-score">0 XP</div>
+        <div class="podium-count">0 / {{ official_goal_count }} Challenges</div>
+      {% endif %}
+      <div class="podium-pedestal bronze-pedestal">3</div>
+    </div>
+  </div>
+
+  <!-- FULL RANKINGS TABLE -->
+  <div class="leaderboard-table-card glass-card gold-border">
+    <div class="table-card-head">
+      <h2>All Ranked Challengers</h2>
+      <span class="table-sub">{{ rows|length }} Active Competitor{{ '' if rows|length == 1 else 's' }}</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Official Clears</th>
+            <th>Arcade Best</th>
+            <th>Cinema Best</th>
+            <th>Official Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr class="lb-row animate-rank {% if current_user.is_authenticated and current_user.id == row.id %}is-me{% endif %} {% if row.rank == 1 %}is-leader{% endif %}" style="--rank-delay: {{ loop.index0 * 0.05 }}s;">
+              <td>
+                <span class="rank-pill r-{{ row.rank if row.rank <= 3 else 'other' }}">
+                  {% if row.rank == 1 %}🥇 #1{% elif row.rank == 2 %}🥈 #2{% elif row.rank == 3 %}🥉 #3{% else %}#{{ row.rank }}{% endif %}
+                </span>
+              </td>
+              <td>
+                <div class="lb-player">
+                  <span class="lb-avatar" style="background: {{ row.avatar.bg }}">{{ row.avatar.badge }}</span>
+                  <div>
+                    <strong>{{ row.display_name }}</strong>
+                    {% if current_user.is_authenticated and current_user.id == row.id %}<span class="you-tag">YOU</span>{% endif %}
+                    <small>@{{ row.username }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="mini-progress-cell">
+                  <span>{{ row.completed_count }} / {{ official_goal_count }}</span>
+                  <div class="mini-bar"><div style="width: {{ ((row.completed_count / (official_goal_count or 15)) * 100)|round|int }}%"></div></div>
+                </div>
+              </td>
+              <td><span class="badge-pill-dark">🕹️ {{ row.arcade_best }}</span></td>
+              <td><span class="badge-pill-dark">🎬 {{ row.cinema_best }}</span></td>
+              <td class="lb-xp">{{ row.total_points }} / {{ official_max_xp }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="empty-table">
+                No official scores recorded yet. <a href="{{ url_for('challenge_list') }}">Play Challenge #1</a> to take 1st Place!
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

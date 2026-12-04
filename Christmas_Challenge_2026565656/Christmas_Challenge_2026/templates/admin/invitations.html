@@ -1,0 +1,63 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Invitation Codes — Secret Admin Panel{% endblock %}
+{% block page_heading %}Invitation Codes{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Generate New Invitation Code</h2>
+    <form method="post" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <input type="hidden" name="action" value="create">
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Code (leave blank for random XMAS code)</label>
+        <input type="text" name="code" class="adm-input" style="width:100%;text-transform:uppercase;" placeholder="e.g. ELF2026">
+      </div>
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Label / Batch Name</label>
+        <input type="text" name="label" class="adm-input" style="width:100%;" placeholder="e.g. College VIP Pass">
+      </div>
+      <div class="form-grid-2" style="margin-bottom:14px;">
+        <div class="field-stack">
+          <label>Max Uses (0 = Unlimited)</label>
+          <input type="number" name="max_uses" value="50" min="0" class="adm-input" style="width:100%;">
+        </div>
+        <div class="field-stack">
+          <label>Expires At (Optional IST)</label>
+          <input type="text" name="expires_at" value="2026-12-25 23:59:59" class="adm-input" style="width:100%;">
+        </div>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-gold">+ Create Invitation Code</button>
+    </form>
+  </section>
+
+  <section class="paper-card">
+    <h2>Active &amp; Past Codes ({{ codes|length }})</h2>
+    <div class="adm-table-wrap" style="margin-top:12px;">
+      <table class="adm-table">
+        <thead><tr><th>Code</th><th>Label</th><th>Used / Max</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in codes %}
+            <tr>
+              <td><strong>{{ c.code }}</strong></td>
+              <td>{{ c.label }}</td>
+              <td>{{ c.used_count }} / {{ '∞' if c.max_uses == 0 else c.max_uses }}</td>
+              <td><span class="badge-pill {{ 'badge-active' if c.is_active else 'badge-muted' }}">{{ 'Active' if c.is_active else 'Paused' }}</span></td>
+              <td>
+                <form method="post" style="display:inline;">
+                  <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+                  <input type="hidden" name="action" value="toggle">
+                  <input type="hidden" name="code_id" value="{{ c.id }}">
+                  <button type="submit" class="adm-btn adm-btn-outline adm-btn-sm">{{ 'Pause' if c.is_active else 'Activate' }}</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align:center;color:#546A62;">No invitation codes yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% macro challenge_icon(name) %}
+{% if name == 'sleigh' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <defs><linearGradient id="gSleigh" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F5C451"/><stop offset="100%" stop-color="#FFE89E"/></linearGradient></defs>
+  <path d="M12 46c10 4 30 4 42-2m-38 2 4-8m24 8 3-8" stroke="url(#gSleigh)" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+  <path d="M14 28c0 8 7 13 18 13h14c4 0 8-3 8-8 0-3-2-5-5-5-3 0-4 2-7 2H26c-4 0-7-3-8-7-2 0-4 2-4 5z" fill="#C62836" stroke="#F5C451" stroke-width="2"/>
+  <circle cx="24" cy="21" r="4" fill="#F5C451"/>
+  <rect x="30" y="17" width="11" height="10" rx="2" fill="#0E6B50" stroke="#F5C451" stroke-width="1.8"/>
+  <path d="M35.5 17v10M30 22h11" stroke="#F5C451" stroke-width="1.6"/>
+</svg>
+{% elif name == 'clapperboard' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <rect x="10" y="24" width="44" height="28" rx="4" fill="#0B2E24" stroke="#F5C451" stroke-width="2.4"/>
+  <path d="M10 24l42-10 3 9-42 10z" fill="#C62836" stroke="#F5C451" stroke-width="2"/>
+  <path d="M18 22l4 7M29 19l4 7M40 16l4 7" stroke="#FFFDF7" stroke-width="2.4" stroke-linecap="round"/>
+  <polygon points="28,33 28,45 39,39" fill="#F5C451"/>
+</svg>
+{% elif name == 'cards' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <rect x="10" y="14" width="26" height="36" rx="4" transform="rotate(-10 23 32)" fill="#0E4A6B" stroke="#7DD3FC" stroke-width="2"/>
+  <rect x="26" y="14" width="26" height="36" rx="4" transform="rotate(8 39 32)" fill="#063B2D" stroke="#F5C451" stroke-width="2.4"/>
+  <path d="M39 24l2.4 5 5.4.7-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.7z" fill="#F5C451"/>
+</svg>
+{% elif name == 'lantern' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <path d="M26 12h12M32 8v4M22 18h20l4 6-4 22H22l-4-22z" fill="rgba(245,196,81,0.18)" stroke="#F5C451" stroke-width="2.3" stroke-linejoin="round"/>
+  <rect x="20" y="46" width="24" height="6" rx="2" fill="#C62836" stroke="#F5C451" stroke-width="2"/>
+  <path d="M32 23c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z" fill="#F5C451"/>
+</svg>
+{% elif name == 'lock' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <path d="M22 27v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#F5C451" stroke-width="3.2" stroke-linecap="round"/>
+  <rect x="15" y="27" width="34" height="26" rx="5" fill="#2A1C07" stroke="#F5C451" stroke-width="2.4"/>
+  <circle cx="32" cy="38" r="4" fill="#F5C451"/>
+  <path d="M32 42v6" stroke="#F5C451" stroke-width="3" stroke-linecap="round"/>
+</svg>
+{% elif name == 'scroll' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <path d="M18 14h28a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#FFFDF7" fill-opacity="0.12" stroke="#F5C451" stroke-width="2.2"/>
+  <path d="M22 24h20M22 32h16M22 40h12" stroke="#86EFAC" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="46" cy="44" r="6" fill="#C62836" stroke="#F5C451" stroke-width="2"/>
+</svg>
+{% elif name == 'snowflake' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <g stroke="#67E8F9" stroke-width="2.6" stroke-linecap="round">
+    <path d="M32 8v48M11 20l42 24M53 20L11 44"/>
+    <path d="M26 14l6 5 6-5M26 50l6-5 6 5M14 26l6-2-2-6M50 38l-6 2 2 6M46 20l-2 6 6 2M18 44l2-6-6-2"/>
+  </g>
+  <circle cx="32" cy="32" r="5" fill="#F5C451"/>
+</svg>
+{% elif name == 'bells' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <path d="M18 42c2-11 4-18 10-20 6 2 8 9 10 20H18z" fill="#F5C451" stroke="#FFFDF7" stroke-width="1.6"/>
+  <path d="M30 44c3-10 6-16 12-17 5 3 6 10 6 20l-18-3z" fill="#E6AE32" stroke="#FFFDF7" stroke-width="1.6"/>
+  <circle cx="33" cy="18" r="5" fill="#C62836" stroke="#F5C451" stroke-width="1.8"/>
+  <circle cx="28" cy="45" r="3" fill="#FFFDF7"/>
+  <circle cx="39" cy="48" r="3" fill="#FFFDF7"/>
+</svg>
+{% elif name == 'tree' %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <polygon points="32,12 18,30 25,30 14,45 50,45 39,30 46,30" fill="#136F4F" stroke="#F5C451" stroke-width="2"/>
+  <rect x="28" y="45" width="8" height="9" rx="1.5" fill="#6F411E"/>
+  <polygon points="32,5 34,10 39,10 35,13 36,18 32,15 28,18 29,13 25,10 30,10" fill="#F5C451"/>
+  <circle cx="28" cy="27" r="2.5" fill="#C62836"/>
+  <circle cx="37" cy="36" r="2.5" fill="#F5C451"/>
+  <circle cx="24" cy="40" r="2.5" fill="#67E8F9"/>
+</svg>
+{% else %}
+<svg viewBox="0 0 64 64" class="ch-svg" aria-hidden="true">
+  <rect x="14" y="34" width="36" height="16" rx="4" fill="#6D3228" stroke="#F5C451" stroke-width="2"/>
+  <rect x="19" y="22" width="26" height="12" rx="3" fill="#8C4235" stroke="#F5C451" stroke-width="2"/>
+  <path d="M14 36c4 4 8 0 12 3s8 0 12 3 8 0 12-3" fill="none" stroke="#FFFDF7" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 10v12" stroke="#F5C451" stroke-width="2.4"/>
+  <circle cx="32" cy="9" r="3" fill="#F5C451"/>
+</svg>
+{% endif %}
+{% endmacro %}

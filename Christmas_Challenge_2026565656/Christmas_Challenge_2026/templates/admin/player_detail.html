@@ -1,0 +1,175 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ player.display_name }} — Player Profile{% endblock %}
+{% block page_heading %}Player Profile: @{{ player.username }}{% endblock %}
+
+{% block content %}
+<div class="stat-cards-grid">
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Player</span>
+    <strong class="adm-stat-value" style="font-size:1.45rem;">{{ player.avatar.badge }} {{ player.display_name }}</strong>
+    <span class="adm-stat-sub">@{{ player.username }} • ID #{{ player.id }}</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Total Score</span>
+    <strong class="adm-stat-value">{{ total_score }} / {{ official_max_xp }}</strong>
+    <span class="adm-stat-sub">Leaderboard Rank: {% if rank %}#{{ rank }}{% else %}Unranked{% endif %}</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Account Status</span>
+    <strong class="adm-stat-value" style="font-size:1.35rem;">{{ 'BLOCKED' if player.is_blocked else 'ACTIVE' }}</strong>
+    <span class="adm-stat-sub">Registered: {{ player.created_at|ist }}</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Last Active (IST)</span>
+    <strong class="adm-stat-value" style="font-size:1.05rem;">{{ player.last_active_at|ist }}</strong>
+    <span class="adm-stat-sub">Last Login: {{ player.last_login_at|ist }}</span>
+  </div>
+</div>
+
+<!-- BLOCK / UNBLOCK & SCORE ADJUSTMENT -->
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Account Moderation</h2>
+    <p style="color:#546A62;margin-top:6px;">Block or unblock without deleting any historical game attempts or database records.</p>
+    <form method="post" action="{{ url_for('admin.toggle_block_player', user_id=player.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Moderation Reason (Logged in Audit Trail)</label>
+        <input type="text" name="reason" class="adm-input" style="width:100%;" placeholder="Reason for blocking/unblocking..." value="{{ player.blocked_reason }}">
+      </div>
+      <button type="submit" class="adm-btn {{ 'adm-btn-emerald' if player.is_blocked else 'adm-btn-red' }}">
+        {{ 'Unblock Account' if player.is_blocked else 'Block Account' }}
+      </button>
+    </form>
+
+    <hr style="margin:18px 0;border:0;border-top:1px dashed #E2E8F0;">
+    <form method="post" action="{{ url_for('admin.remove_player', user_id=player.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:10px;">
+        <label style="color:#991B1B;">Danger Zone — Permanently Remove Player</label>
+        <input type="text" name="reason" class="adm-input" style="width:100%;" placeholder="Optional removal reason (logged in audit trail)...">
+      </div>
+      <button type="submit"
+              class="adm-btn adm-btn-red"
+              data-confirm="Confirm PERMANENTLY REMOVING @{{ player.username }} ({{ player.display_name }})? This deletes the user, scores, attempts, and activity logs.">
+        🗑 Remove Player Permanently
+      </button>
+    </form>
+  </section>
+
+  <section class="paper-card">
+    <h2>Adjust Game Score (Audit Logged)</h2>
+    <form method="post" action="{{ url_for('admin.adjust_score') }}">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <input type="hidden" name="user_id" value="{{ player.id }}">
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="field-stack">
+          <label>Select Game</label>
+          <select name="game_id" class="adm-select" style="width:100%;">
+            {% for g in per_game %}
+              <option value="{{ g.game_id }}">#{{ g.order_index }} {{ g.title }} (Current: {{ g.official_score }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-stack">
+          <label>New Score (0–100)</label>
+          <input type="number" name="points" min="0" max="100" value="0" class="adm-input" style="width:100%;" required>
+        </div>
+      </div>
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Mandatory Audit Reason</label>
+        <input type="text" name="reason" class="adm-input" style="width:100%;" placeholder="Explain why this score is being adjusted..." required>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-gold">Save Score Adjustment</button>
+    </form>
+  </section>
+</div>
+
+<!-- INDIVIDUAL GAME PERFORMANCE -->
+<section class="paper-card">
+  <h2>Per-Game Performance Breakdown (Quiz, Arcade &amp; Malayalam Cinema)</h2>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Game</th>
+          <th>Official Score</th>
+          <th>Attempts</th>
+          <th>Total Time</th>
+          <th>Last Completed (IST)</th>
+          <th>Audit Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in per_game %}
+          <tr>
+            <td>#{{ '%02d' % g.order_index }}</td>
+            <td><strong>{{ g.title }}</strong></td>
+            <td><strong>{{ g.official_score }} / {{ g.max_points }}</strong></td>
+            <td>{{ g.attempt_count }}</td>
+            <td>{{ g.total_time }}s</td>
+            <td><small>{{ g.last_completed_at|ist }}</small></td>
+            <td>
+              {% if g.admin_adjusted %}
+                <span class="badge-pill badge-warn">Adjusted: {{ g.adjustment_reason }}</span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ATTEMPT HISTORY & ACTIVITY HISTORY -->
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Detailed Game Attempts</h2>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>ID</th><th>Game</th><th>Attempt</th><th>Score</th><th>Status</th><th>Time (IST)</th></tr></thead>
+        <tbody>
+          {% for a in attempts %}
+            <tr>
+              <td>#{{ a.id }}</td>
+              <td>{{ a.game_title }}</td>
+              <td>#{{ a.attempt_number }}</td>
+              <td><strong>{{ a.score_obtained }}</strong> (+{{ a.speed_bonus }} spd)</td>
+              <td>
+                <span class="badge-pill {{ 'badge-active' if a.status == 'completed' else 'badge-gold' }}">{{ a.status }}</span>
+                {% if a.is_suspicious %}<span class="badge-pill badge-blocked">Suspicious</span>{% endif %}
+              </td>
+              <td><small>{{ a.started_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center;color:#546A62;">No attempts recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paper-card">
+    <h2>Player Activity History</h2>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Event</th><th>Details</th><th>Timestamp (IST)</th></tr></thead>
+        <tbody>
+          {% for ev in activities %}
+            <tr>
+              <td><span class="badge-pill badge-gold">{{ ev.event_type }}</span></td>
+              <td>{{ ev.game_title }} {{ ev.details }}</td>
+              <td><small>{{ ev.created_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" style="text-align:center;color:#546A62;">No activity logs yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

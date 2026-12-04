@@ -1,0 +1,189 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Overview — Secret Admin Panel{% endblock %}
+{% block page_heading %}Competition Overview{% endblock %}
+
+{% block content %}
+<!-- 8 LIVE STATISTIC CARDS -->
+<div class="stat-cards-grid">
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Registered Members</span>
+    <strong class="adm-stat-value">{{ stats.total_members }}</strong>
+    <span class="adm-stat-sub">Total players in SQLite</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Total Game Attempts</span>
+    <strong class="adm-stat-value">{{ stats.total_attempts }}</strong>
+    <span class="adm-stat-sub">All recorded plays</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Completed Challenges</span>
+    <strong class="adm-stat-value">{{ stats.total_completed }}</strong>
+    <span class="adm-stat-sub">Finished runs</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Currently Active Players</span>
+    <strong class="adm-stat-value">{{ stats.active_players }}</strong>
+    <span class="adm-stat-sub">Active in last {{ stats.active_timeout }} mins</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Total Points Awarded</span>
+    <strong class="adm-stat-value">{{ stats.total_points_awarded }}</strong>
+    <span class="adm-stat-sub">Official leaderboard XP</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Average Player Score</span>
+    <strong class="adm-stat-value">{{ stats.avg_player_score }}</strong>
+    <span class="adm-stat-sub">Out of {{ '{:,}'.format(official_max_xp) }} max</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Highest Individual Score</span>
+    <strong class="adm-stat-value">{{ stats.highest_score }}</strong>
+    <span class="adm-stat-sub">Top contender total</span>
+  </div>
+  <div class="adm-stat-card">
+    <span class="adm-stat-label">Dec 25, 2026 Countdown</span>
+    <strong class="adm-stat-value" id="overview-countdown">--</strong>
+    <span class="adm-stat-sub">Until battle closes</span>
+  </div>
+</div>
+
+<!-- GAME HIGHLIGHTS -->
+<div class="highlight-trio">
+  <div class="highlight-item">
+    <span>Most Popular Game</span>
+    <strong>{{ most_popular.title if most_popular else '—' }}</strong>
+    <small>{{ most_popular.unique_players if most_popular else 0 }} unique players</small>
+  </div>
+  <div class="highlight-item">
+    <span>Least Popular Game</span>
+    <strong>{{ least_popular.title if least_popular else '—' }}</strong>
+    <small>{{ least_popular.unique_players if least_popular else 0 }} unique players</small>
+  </div>
+  <div class="highlight-item">
+    <span>Most Frequently Replayed</span>
+    <strong>{{ most_replayed.title if most_replayed else '—' }}</strong>
+    <small>{{ most_replayed.total_attempts if most_replayed else 0 }} total attempts</small>
+  </div>
+</div>
+
+<!-- DAILY GAME RELEASE MANAGER SUMMARY -->
+<section class="paper-card" style="margin-bottom:18px;">
+  <div class="card-header-row">
+    <div>
+      <h2>Daily Game Release Manager (15 Days – 15 Games)</h2>
+      <small style="color:#546A62;">Manual Admin control overrides scheduled dates • Auto-Release: <strong>{{ 'ENABLED' if auto_release_enabled else 'OFF (Manual Only)' }}</strong></small>
+    </div>
+    <a href="{{ url_for('admin.daily_releases') }}" class="adm-btn adm-btn-gold adm-btn-sm">Manage 15-Day Releases →</a>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+    {% for r in schedule_rows %}
+      <div style="padding:8px 12px;border-radius:10px;border:1px solid #D9E2DC;background:#FFFDF7;min-width:130px;">
+        <div style="font-weight:800;font-size:0.78rem;color:#063B2D;">DAY {{ '%02d' % r.day_number }}</div>
+        <div style="font-size:0.76rem;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px;">{{ r.game_title or 'Unassigned' }}</div>
+        <span class="badge-pill {{ 'badge-active' if r.release_status == 'LIVE' else ('badge-blocked' if r.release_status == 'LOCKED' else ('badge-scheduled' if r.release_status == 'SCHEDULED' else ('badge-unpublished' if r.release_status == 'UNPUBLISHED' else 'badge-draft'))) }}" style="margin-top:4px;">{{ r.release_status }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 10 CHALLENGES PERFORMANCE SUMMARY TABLE -->
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>All Festival Games Performance Snapshot (Quiz, Arcade &amp; Malayalam Cinema)</h2>
+    <a href="{{ url_for('admin.analytics') }}" class="adm-btn adm-btn-emerald adm-btn-sm">Open Charts →</a>
+  </div>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Game Name</th>
+          <th>Zone</th>
+          <th>Players</th>
+          <th>Attempts</th>
+          <th>Avg Score</th>
+          <th>Highest</th>
+          <th>Time Spent</th>
+          <th>Last Played (IST)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in game_stats %}
+          <tr>
+            <td><strong>#{{ '%02d' % g.order_index }}</strong></td>
+            <td>
+              <strong>{{ g.title }}</strong>
+              <small style="display:block;color:#546A62;">{{ 'Official 100-pt' if g.is_official else 'Festival Bonus' }}</small>
+            </td>
+            <td>{{ g.arena_zone|upper }}</td>
+            <td>{{ g.unique_players }}</td>
+            <td>{{ g.total_attempts }}</td>
+            <td>{{ g.avg_score }} / 100</td>
+            <td><strong>{{ g.max_score }} / 100</strong></td>
+            <td>{{ g.total_time_seconds }}s</td>
+            <td><small>{{ g.last_played_at|ist }}</small></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- TOP PLAYERS & RECENT ACTIVITY -->
+<div class="grid-2">
+  <section class="paper-card">
+    <div class="card-header-row">
+      <h2>Top 5 Leaderboard</h2>
+      <a href="{{ url_for('admin.leaderboard') }}" class="adm-btn adm-btn-outline adm-btn-sm">Full Board</a>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Rank</th><th>Player</th><th>Completed</th><th>Score</th></tr></thead>
+        <tbody>
+          {% for row in top_players %}
+            <tr>
+              <td><strong>#{{ row.rank }}</strong></td>
+              <td>
+                <a href="{{ url_for('admin.player_detail', user_id=row.id) }}" style="color:#063B2D;font-weight:700;">
+                  {{ row.display_name }}
+                </a>
+                <small style="display:block;color:#546A62;">@{{ row.username }}</small>
+              </td>
+              <td>{{ row.completed_count }} / {{ official_goal_count }}</td>
+              <td><strong>{{ row.total_points }} / {{ official_max_xp }}</strong></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" style="text-align:center;color:#546A62;">No scored players yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="paper-card">
+    <div class="card-header-row">
+      <h2>Recent Player Activity (IST)</h2>
+      <a href="{{ url_for('admin.activity') }}" class="adm-btn adm-btn-outline adm-btn-sm">Monitor All</a>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Player</th><th>Event</th><th>Time (IST)</th></tr></thead>
+        <tbody>
+          {% for ev in recent_activities %}
+            <tr>
+              <td><strong>@{{ ev.username }}</strong></td>
+              <td>
+                <span class="badge-pill badge-gold">{{ ev.event_type }}</span>
+                <small style="display:block;color:#546A62;">{{ ev.game_title }} {{ ev.details }}</small>
+              </td>
+              <td><small>{{ ev.created_at|ist }}</small></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" style="text-align:center;color:#546A62;">No player events recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,301 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Games, Arcade &amp; Malayalam Cinema — Secret Admin Panel{% endblock %}
+{% block page_heading %}Manage Games, Arcade &amp; Malayalam Cinema CMS{% endblock %}
+
+{% block content %}
+<section class="paper-card">
+  <div class="card-header-row">
+    <h2>All Festival Games ({{ games|length }})</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span class="badge-pill badge-gold">Official Challenges Active: {{ official_count }} / 15 (Max {{ official_max_xp }} pts)</span>
+      <a href="{{ url_for('admin.daily_releases') }}" class="adm-btn adm-btn-emerald adm-btn-sm">📅 Daily Game Release Manager →</a>
+    </div>
+  </div>
+  <div class="adm-table-wrap" style="margin-top:12px;">
+    <table class="adm-table">
+      <thead><tr><th>#</th><th>Title</th><th>Zone</th><th>Tier</th><th>Difficulty</th><th>Type</th><th>Items</th><th>Attempts</th><th>Status</th><th>Manage</th></tr></thead>
+      <tbody>
+        {% for g in games %}
+          <tr {% if selected_game and selected_game.id == g.id %}style="background:#ECFDF5;"{% endif %}>
+            <td>#{{ '%02d' % g.order_index }}</td>
+            <td><strong>{{ g.title }}</strong></td>
+            <td>{{ g.arena_zone|upper }}</td>
+            <td>
+              <span class="badge-pill {{ 'badge-gold' if g.is_official else 'badge-muted' }}">
+                {{ 'Official' if g.is_official else 'Bonus' }}
+              </span>
+            </td>
+            <td><span class="badge-pill badge-draft">{{ g.difficulty or 'Medium' }}</span></td>
+            <td>{{ g.game_type }}</td>
+            <td>{{ g.cinema_count if g.game_type.startswith('cinema_') else (g.puzzle_count if g.game_type in ('detective', 'trick_quiz', 'secret_code', 'escape_room') else g.question_count) }}</td>
+            <td>{{ g.attempt_count }}</td>
+            <td><span class="badge-pill {{ 'badge-active' if g.is_active else 'badge-muted' }}">{{ 'Active' if g.is_active else 'Disabled' }}</span></td>
+            <td><a href="{{ url_for('admin.manage_games', game_id=g.id) }}" class="adm-btn adm-btn-emerald adm-btn-sm">Manage</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if selected_game %}
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Edit #{{ selected_game.order_index }}: {{ selected_game.title }}</h2>
+    <form method="post" action="{{ url_for('admin.update_game', game_id=selected_game.id) }}" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Game Title</label>
+        <input type="text" name="title" value="{{ selected_game.title }}" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Description</label>
+        <textarea name="short_desc" class="adm-textarea">{{ selected_game.short_desc }}</textarea>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:12px;">
+        <div class="field-stack">
+          <label>Max Points (10–100)</label>
+          <input type="number" name="max_points" min="10" max="100" value="{{ selected_game.max_points }}" class="adm-input" style="width:100%;">
+        </div>
+        <div class="field-stack">
+          <label>Difficulty</label>
+          <select name="difficulty" class="adm-select" style="width:100%;">
+            {% for d in ('Easy', 'Medium', 'Hard', 'Very Hard') %}
+              <option value="{{ d }}" {% if (selected_game.difficulty or 'Medium') == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-stack">
+          <label>Competition Tier</label>
+          <select name="is_official" class="adm-select" style="width:100%;">
+            <option value="1" {% if selected_game.is_official %}selected{% endif %}>Official (Counts to {{ official_max_xp }})</option>
+            <option value="0" {% if not selected_game.is_official %}selected{% endif %}>Festival Bonus Game</option>
+          </select>
+        </div>
+        <div class="field-stack">
+          <label>Visibility</label>
+          <select name="is_active" class="adm-select" style="width:100%;">
+            <option value="1" {% if selected_game.is_active %}selected{% endif %}>Active (Visible)</option>
+            <option value="0" {% if not selected_game.is_active %}selected{% endif %}>Disabled (Hidden)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-stack" style="margin-bottom:14px;">
+        <label>Arcade / Game Settings JSON (target_distance, base_speed, lives, seconds_per_q, max_replays)</label>
+        <textarea name="config_json" class="adm-textarea" style="font-family:monospace;">{{ selected_game.config_json or '{}' }}</textarea>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-gold">Save Game &amp; Arcade Settings</button>
+    </form>
+  </section>
+
+  {% if selected_game.game_type.startswith('cinema_') %}
+  <section class="paper-card">
+    <h2>Add Malayalam Cinema Question ({{ selected_game.title }})</h2>
+    <p style="color:#546A62;margin-top:4px;font-size:0.84rem;">Strictly Malayalam Cinema only. Upload an authorized photo/poster OR paste an official image / YouTube embed URL.</p>
+    <form method="post" action="{{ url_for('admin.add_cinema_question', game_id=selected_game.id) }}" enctype="multipart/form-data" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:10px;">
+        <label>Clue / Film Hint</label>
+        <input type="text" name="title_hint" class="adm-input" style="width:100%;" placeholder="e.g. Mohanlal • 1995 Action Classic">
+      </div>
+      <div class="field-stack" style="margin-bottom:10px;">
+        <label>Question Prompt</label>
+        <input type="text" name="prompt" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="field-stack">
+          <label>Upload Actor Photo / Poster (Optional)</label>
+          <input type="file" name="media_file" accept="image/*" class="adm-input" style="width:100%;">
+        </div>
+        <div class="field-stack">
+          <label>Or Authorized Image / YouTube URL</label>
+          <input type="text" name="media_url" class="adm-input" style="width:100%;" placeholder="https://youtube.com/watch?v=... or /static/...">
+        </div>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <input type="text" name="option_a" class="adm-input" placeholder="Option A (Malayalam)" required>
+        <input type="text" name="option_b" class="adm-input" placeholder="Option B (Malayalam)" required>
+        <input type="text" name="option_c" class="adm-input" placeholder="Option C (Malayalam)" required>
+        <input type="text" name="option_d" class="adm-input" placeholder="Option D (Malayalam)" required>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:12px;">
+        <div class="field-stack">
+          <label>Correct Option</label>
+          <select name="correct_option" class="adm-select" style="width:100%;">
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+          </select>
+        </div>
+        <div class="field-stack"><label>Fun Explanation</label><input type="text" name="explanation" class="adm-input" style="width:100%;"></div>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-emerald">+ Add Mollywood Question</button>
+    </form>
+  </section>
+  {% elif selected_game.game_type in ('detective', 'trick_quiz', 'secret_code', 'escape_room') %}
+  <section class="paper-card">
+    <h2>Add Puzzle / Case / Room Stage ({{ selected_game.title }})</h2>
+    <p style="color:#546A62;margin-top:4px;font-size:0.84rem;">Add or customize interactive puzzle JSON content and server-side solution JSON.</p>
+    <form method="post" action="{{ url_for('admin.add_game_puzzle', game_id=selected_game.id) }}" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="form-grid-3" style="margin-bottom:10px;">
+        <div class="field-stack" style="grid-column:span 2;"><label>Title</label><input type="text" name="title" class="adm-input" style="width:100%;" required></div>
+        <div class="field-stack"><label>Order</label><input type="number" name="sort_order" value="{{ (game_puzzles|length) + 1 }}" min="1" class="adm-input" style="width:100%;"></div>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="field-stack"><label>Difficulty</label>
+          <select name="difficulty" class="adm-select" style="width:100%;">
+            <option value="Medium">Medium</option><option value="Hard" selected>Hard</option><option value="Very Hard">Very Hard</option>
+          </select>
+        </div>
+        <div class="field-stack"><label>Explanation</label><input type="text" name="explanation" class="adm-input" style="width:100%;"></div>
+      </div>
+      <div class="field-stack" style="margin-bottom:10px;"><label>Prompt</label><input type="text" name="prompt" class="adm-input" style="width:100%;" required></div>
+      <div class="field-stack" style="margin-bottom:10px;"><label>Payload JSON</label><textarea name="payload_json" class="adm-textarea" style="font-family:monospace;">{}</textarea></div>
+      <div class="field-stack" style="margin-bottom:12px;"><label>Solution JSON (Server Only)</label><textarea name="solution_json" class="adm-textarea" style="font-family:monospace;">{"answer": ""}</textarea></div>
+      <button type="submit" class="adm-btn adm-btn-emerald">+ Add Puzzle Item</button>
+    </form>
+  </section>
+  {% else %}
+  <section class="paper-card">
+    <h2>Add Question to {{ selected_game.title }}</h2>
+    <form method="post" action="{{ url_for('admin.add_question', game_id=selected_game.id) }}" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:10px;">
+        <label>Question Prompt</label>
+        <input type="text" name="prompt" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="field-stack"><label>Option A</label><input type="text" name="option_a" class="adm-input" style="width:100%;" required></div>
+        <div class="field-stack"><label>Option B</label><input type="text" name="option_b" class="adm-input" style="width:100%;" required></div>
+        <div class="field-stack"><label>Option C</label><input type="text" name="option_c" class="adm-input" style="width:100%;"></div>
+        <div class="field-stack"><label>Option D</label><input type="text" name="option_d" class="adm-input" style="width:100%;"></div>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:12px;">
+        <div class="field-stack">
+          <label>Correct Option</label>
+          <select name="correct_option" class="adm-select" style="width:100%;">
+            <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+          </select>
+        </div>
+        <div class="field-stack"><label>Explanation</label><input type="text" name="explanation" class="adm-input" style="width:100%;"></div>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-emerald">+ Add Question</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+{% if cinema_questions %}
+<section class="paper-card">
+  <h2>Malayalam Cinema Question Bank ({{ cinema_questions|length }})</h2>
+  {% for cq in cinema_questions %}
+    <form method="post" action="{{ url_for('admin.edit_cinema_question', cq_id=cq.id) }}" enctype="multipart/form-data" style="padding:14px;border:1px solid #E2E8F0;border-radius:12px;margin-top:12px;background:#FAFDFC;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="form-grid-2" style="margin-bottom:8px;">
+        <div class="field-stack">
+          <label>Cinema Item #{{ cq.id }} ({{ cq.mode }}) — Hint</label>
+          <input type="text" name="title_hint" value="{{ cq.title_hint }}" class="adm-input" style="width:100%;">
+        </div>
+        <div class="field-stack">
+          <label>Media URL / YouTube Embed (or upload new)</label>
+          <input type="text" name="media_url" value="{{ cq.media_url }}" class="adm-input" style="width:100%;">
+        </div>
+      </div>
+      <div class="field-stack" style="margin-bottom:8px;">
+        <label>Prompt</label>
+        <input type="text" name="prompt" value="{{ cq.prompt }}" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:8px;">
+        <input type="text" name="option_a" value="{{ cq.option_a }}" class="adm-input" required>
+        <input type="text" name="option_b" value="{{ cq.option_b }}" class="adm-input" required>
+        <input type="text" name="option_c" value="{{ cq.option_c }}" class="adm-input" required>
+        <input type="text" name="option_d" value="{{ cq.option_d }}" class="adm-input" required>
+      </div>
+      <div class="adm-filter-bar" style="margin-bottom:0;">
+        <select name="correct_option" class="adm-select">
+          {% for opt in ('A','B','C','D') %}
+            <option value="{{ opt }}" {% if cq.correct_option == opt %}selected{% endif %}>Correct: {{ opt }}</option>
+          {% endfor %}
+        </select>
+        <select name="is_active" class="adm-select">
+          <option value="1" {% if cq.is_active %}selected{% endif %}>Active</option>
+          <option value="0" {% if not cq.is_active %}selected{% endif %}>Inactive</option>
+        </select>
+        <input type="file" name="media_file" accept="image/*" class="adm-input" style="max-width:210px;">
+        <input type="text" name="explanation" value="{{ cq.explanation }}" class="adm-input" style="flex:1;" placeholder="Explanation">
+        <button type="submit" class="adm-btn adm-btn-gold adm-btn-sm">Save Cinema #{{ cq.id }}</button>
+      </div>
+    </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if game_puzzles %}
+<section class="paper-card">
+  <h2>Interactive Puzzle Content Bank ({{ game_puzzles|length }})</h2>
+  {% for pz in game_puzzles %}
+    <form method="post" action="{{ url_for('admin.edit_game_puzzle', puzzle_id=pz.id) }}" style="padding:14px;border:1px solid #E2E8F0;border-radius:12px;margin-top:12px;background:#FAFDFC;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="form-grid-3" style="margin-bottom:8px;">
+        <div class="field-stack"><label>Title (ID #{{ pz.id }})</label><input type="text" name="title" value="{{ pz.title }}" class="adm-input" style="width:100%;" required></div>
+        <div class="field-stack"><label>Difficulty</label>
+          <select name="difficulty" class="adm-select" style="width:100%;">
+            {% for d in ('Easy', 'Medium', 'Hard', 'Very Hard') %}
+              <option value="{{ d }}" {% if pz.difficulty == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field-stack"><label>Status / Order</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" name="sort_order" value="{{ pz.sort_order }}" min="1" class="adm-input" style="width:72px;">
+            <select name="is_active" class="adm-select" style="flex:1;">
+              <option value="1" {% if pz.is_active %}selected{% endif %}>Active</option>
+              <option value="0" {% if not pz.is_active %}selected{% endif %}>Inactive</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field-stack" style="margin-bottom:8px;"><label>Prompt</label><input type="text" name="prompt" value="{{ pz.prompt }}" class="adm-input" style="width:100%;" required></div>
+      <div class="form-grid-2" style="margin-bottom:8px;">
+        <div class="field-stack"><label>Payload JSON</label><textarea name="payload_json" class="adm-textarea" style="font-family:monospace;">{{ pz.payload_json }}</textarea></div>
+        <div class="field-stack"><label>Solution JSON (Server Verified)</label><textarea name="solution_json" class="adm-textarea" style="font-family:monospace;">{{ pz.solution_json }}</textarea></div>
+      </div>
+      <div class="adm-filter-bar" style="margin-bottom:0;">
+        <input type="text" name="explanation" value="{{ pz.explanation }}" class="adm-input" style="flex:1;" placeholder="Explanation">
+        <button type="submit" class="adm-btn adm-btn-gold adm-btn-sm">Save Puzzle #{{ pz.id }}</button>
+      </div>
+    </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if questions %}
+<section class="paper-card">
+  <h2>Existing Quiz Questions ({{ questions|length }})</h2>
+  {% for q in questions %}
+    <form method="post" action="{{ url_for('admin.edit_question', question_id=q.id) }}" style="padding:14px;border:1px solid #E2E8F0;border-radius:12px;margin-top:12px;background:#FAFDFC;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:8px;">
+        <label>Q{{ loop.index }} (ID #{{ q.id }}) Prompt</label>
+        <input type="text" name="prompt" value="{{ q.prompt }}" class="adm-input" style="width:100%;" required>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:8px;">
+        <input type="text" name="option_a" value="{{ q.option_a }}" class="adm-input" placeholder="Option A" required>
+        <input type="text" name="option_b" value="{{ q.option_b }}" class="adm-input" placeholder="Option B" required>
+        <input type="text" name="option_c" value="{{ q.option_c }}" class="adm-input" placeholder="Option C">
+        <input type="text" name="option_d" value="{{ q.option_d }}" class="adm-input" placeholder="Option D">
+      </div>
+      <div class="adm-filter-bar" style="margin-bottom:0;">
+        <select name="correct_option" class="adm-select">
+          {% for opt in ('A','B','C','D') %}
+            <option value="{{ opt }}" {% if q.correct_option == opt %}selected{% endif %}>Correct: {{ opt }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" name="explanation" value="{{ q.explanation }}" class="adm-input" style="flex:1;" placeholder="Explanation">
+        <button type="submit" class="adm-btn adm-btn-gold adm-btn-sm">Save Q{{ loop.index }}</button>
+      </div>
+    </form>
+  {% endfor %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

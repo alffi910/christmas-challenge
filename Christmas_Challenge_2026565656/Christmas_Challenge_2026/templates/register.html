@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Join the Challenge — Christmas Challenge 2026{% endblock %}
+
+{% block content %}
+<section class="container auth-stage">
+  <div class="auth-card auth-card-wide glass-card gold-border">
+    <span class="eyebrow">ENTER THE 2026 TOURNAMENT</span>
+    <h1>🎁 Join the Challenge</h1>
+    <p class="auth-lead">Create your challenger profile, pick a festive avatar, and compete for the Christmas Cake.</p>
+
+    <form method="post" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-two-col">
+        <div class="field-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" value="{{ form_username or '' }}" placeholder="e.g. frosty_ace" required minlength="3" autocomplete="username">
+        </div>
+        <div class="field-group">
+          <label for="display_name">Display Name</label>
+          <input id="display_name" name="display_name" type="text" value="{{ form_display_name or '' }}" placeholder="Name shown on leaderboard" required>
+        </div>
+      </div>
+
+      <div class="form-two-col">
+        <div class="field-group">
+          <label for="email">Email (optional)</label>
+          <input id="email" name="email" type="email" value="{{ form_email or '' }}" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="field-group">
+          <label for="invitation_code">Invitation Code {{ '(Required)' if require_invite else '(Optional)' }}</label>
+          <input id="invitation_code" name="invitation_code" type="text" value="{{ form_invite or '' }}" placeholder="e.g. XMAS2026" {% if require_invite %}required{% endif %}>
+        </div>
+      </div>
+
+      <div class="form-two-col">
+        <div class="field-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="At least 4 characters" required minlength="4" autocomplete="new-password">
+        </div>
+        <div class="field-group">
+          <label for="confirm_password">Confirm Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" placeholder="Repeat password" required minlength="4" autocomplete="new-password">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Select Your Festive Avatar</label>
+        <div class="avatar-radio-grid">
+          {% for av in avatars %}
+            <label class="avatar-radio-tile">
+              <input type="radio" name="avatar_id" value="{{ av.id }}" {% if (selected_avatar or 'crown-elf') == av.id %}checked{% endif %}>
+              <span class="av-circle" style="background: {{ av.bg }}">{{ av.badge }}</span>
+              <small>{{ av.name }}</small>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-gold btn-block btn-xl btn-glow">Create Profile &amp; Start Playing →</button>
+    </form>
+
+    <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Sign in here</a></p>
+  </div>
+</section>
+{% endblock %}

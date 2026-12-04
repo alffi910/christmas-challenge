@@ -1,0 +1,86 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Game Analytics — Secret Admin Panel{% endblock %}
+{% block page_heading %}Game Analytics &amp; Charts{% endblock %}
+
+{% block content %}
+<div class="dark-glass-card">
+  <div class="card-header-row" style="margin-bottom:0;">
+    <div>
+      <h2>Performance Telemetry</h2>
+      <small style="color:rgba(255,253,247,0.75);">Filter analytics by timeframe (IST)</small>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('admin.analytics', period='today') }}" class="adm-btn {{ 'adm-btn-gold' if period == 'today' else 'adm-btn-emerald' }} adm-btn-sm">Today</a>
+      <a href="{{ url_for('admin.analytics', period='7d') }}" class="adm-btn {{ 'adm-btn-gold' if period == '7d' else 'adm-btn-emerald' }} adm-btn-sm">Last 7 Days</a>
+      <a href="{{ url_for('admin.analytics', period='30d') }}" class="adm-btn {{ 'adm-btn-gold' if period == '30d' else 'adm-btn-emerald' }} adm-btn-sm">Last 30 Days</a>
+      <a href="{{ url_for('admin.analytics', period='all') }}" class="adm-btn {{ 'adm-btn-gold' if period == 'all' else 'adm-btn-emerald' }} adm-btn-sm">All Time</a>
+    </div>
+  </div>
+</div>
+
+<script id="analytics-data" type="application/json">{{ chart_json|safe }}</script>
+
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Players per Game</h2>
+    <div class="chart-box"><canvas id="chart-players-game"></canvas></div>
+  </section>
+  <section class="paper-card">
+    <h2>Attempts per Game</h2>
+    <div class="chart-box"><canvas id="chart-attempts-game"></canvas></div>
+  </section>
+  <section class="paper-card">
+    <h2>Average Score per Game</h2>
+    <div class="chart-box"><canvas id="chart-avg-game"></canvas></div>
+  </section>
+  <section class="paper-card">
+    <h2>Challenge Completion Percentage</h2>
+    <div class="chart-box"><canvas id="chart-completion-game"></canvas></div>
+  </section>
+  <section class="paper-card">
+    <h2>Daily Registrations</h2>
+    <div class="chart-box"><canvas id="chart-daily-regs"></canvas></div>
+  </section>
+  <section class="paper-card">
+    <h2>Daily Game Activity</h2>
+    <div class="chart-box"><canvas id="chart-daily-act"></canvas></div>
+  </section>
+</div>
+
+<section class="paper-card">
+  <h2>Total Score Distribution (out of {{ '{:,}'.format(official_max_xp) }})</h2>
+  <div class="chart-box" style="height:260px;"><canvas id="chart-score-dist"></canvas></div>
+</section>
+
+<section class="paper-card">
+  <h2>Detailed Per-Game Breakdown</h2>
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Challenge</th>
+          <th>Players</th>
+          <th>Attempts</th>
+          <th>Avg Score</th>
+          <th>Highest Score</th>
+          <th>Completion %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in per_game %}
+          <tr>
+            <td>#{{ '%02d' % g.order_index }}</td>
+            <td><strong>{{ g.title }}</strong></td>
+            <td>{{ g.players_count }}</td>
+            <td>{{ g.attempts_count }}</td>
+            <td>{{ g.avg_score }} / {{ g.max_points }}</td>
+            <td><strong>{{ g.highest_score }}</strong></td>
+            <td>{{ g.completion_pct }}%</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

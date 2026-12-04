@@ -1,0 +1,58 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Winner Announcement — Secret Admin Panel{% endblock %}
+{% block page_heading %}Winner Announcement Control{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="paper-card">
+    <h2>Publish / Manage Official Winner</h2>
+    <p style="color:#546A62;margin-top:6px;">When published, the official 2026 Champion is showcased on the public homepage cake prize section.</p>
+    <form method="post" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ admin_csrf }}">
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Champion Name / Username</label>
+        <input type="text" name="winner_username" value="{{ settings.winner_username }}" class="adm-input" style="width:100%;" placeholder="Select or type champion name">
+      </div>
+      <div class="field-stack" style="margin-bottom:12px;">
+        <label>Announcement Message</label>
+        <textarea name="winner_note" class="adm-textarea">{{ settings.winner_note }}</textarea>
+      </div>
+      <div class="form-grid-2" style="margin-bottom:12px;">
+        <div class="field-stack">
+          <label>Announcement Status</label>
+          <select name="is_announced" class="adm-select" style="width:100%;">
+            <option value="0" {% if not settings.is_announced %}selected{% endif %}>Live Race Mode (Not Announced Yet)</option>
+            <option value="1" {% if settings.is_announced %}selected{% endif %}>Announced Publicly!</option>
+          </select>
+        </div>
+        <div class="field-stack">
+          <label>Audit Reason</label>
+          <input type="text" name="reason" value="Winner announcement update" class="adm-input" style="width:100%;" required>
+        </div>
+      </div>
+      <button type="submit" class="adm-btn adm-btn-gold">Save Winner Announcement</button>
+    </form>
+  </section>
+
+  <section class="paper-card">
+    <h2>Top Contenders Reference</h2>
+    <div class="adm-table-wrap" style="margin-top:12px;">
+      <table class="adm-table">
+        <thead><tr><th>Rank</th><th>Player</th><th>Score</th><th>Completed</th></tr></thead>
+        <tbody>
+          {% for c in candidates %}
+            <tr>
+              <td><strong>#{{ c.rank }}</strong></td>
+              <td>{{ c.display_name }} (@{{ c.username }})</td>
+              <td><strong>{{ c.total_points }} / {{ official_max_xp }}</strong></td>
+              <td>{{ c.completed_count }} / {{ official_goal_count }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" style="text-align:center;color:#546A62;">No contenders on the leaderboard yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
